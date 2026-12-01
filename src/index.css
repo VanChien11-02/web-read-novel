@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  /* Hỗ trợ chữ xoay dọc chuẩn trên gáy sách */
+  .writing-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+  }
+
+  /* Ẩn scrollbar thô kệch nhưng vẫn cuộn ngang được */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Chiều cao gáy sách responsive kết hợp chênh lệch tự nhiên */
+.book-spine-item {
+  height: calc(235px + var(--spine-var, 0px));
+  contain: layout style;
+}
+
+@media (min-width: 768px) {
+  .book-spine-item {
+    height: calc(365px + var(--spine-var, 0px));
+  }
+}
+
+/* Hiệu ứng xuất hiện cuốn sách đang chọn thuần GPU (chỉ dùng transform & opacity) */
+@keyframes bookPopIn {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.94) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-book-pop {
+  animation: bookPopIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes fadeInFast {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInFast 180ms ease-out forwards;
+}
+
+/* Hiệu ứng cong 3D trụ tròn cho gáy sách */
+.book-spine-sheen {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(255, 255, 255, 0.25) 20%,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(0, 0, 0, 0.05) 80%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+}
+
+/* Lớp viền mép giấy cạnh sách */
+.book-paper-edge {
+  background: repeating-linear-gradient(
+    to bottom,
+    #fefefe,
+    #f4ebd0 2px,
+    #e9dec1 3px,
+    #fefefe 4px
+  );
+}
+
+/* Kính mờ Glassmorphism tối ưu GPU:
+   - Mobile (<768px): nền bán trong suốt sắc nét, KHÔNG dùng backdrop-filter nặng để đảm bảo 60fps
+   - Desktop (>=768px): blur(8px) nhẹ nhàng, hiệu ứng tương đương 14px nhưng giảm mạnh tải GPU */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.dark .glass-panel {
+  background: rgba(18, 24, 38, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (min-width: 768px) {
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+  }
+
+  .dark .glass-panel {
+    background: rgba(18, 24, 38, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* Thanh cuộn mềm cho modal trích đoạn */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(150, 150, 150, 0.3);
+  border-radius: 9999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(150, 150, 150, 0.5);
+}
