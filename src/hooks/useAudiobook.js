@@ -40,7 +40,6 @@ export default function useAudiobook(selectedBook) {
 
   const timerRef = useRef(null);
   const sleepTimerRef = useRef(null);
-  const speechRef = useRef(null);
 
   // ================= 1. KHÔI PHỤC VỊ TRÍ NGHE LẦN CUỐI (RESUME PLAYBACK) =================
   useEffect(() => {

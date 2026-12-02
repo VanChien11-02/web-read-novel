@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, MessageSquareQuote, Send, Sparkles } from 'lucide-react';
+import { X, MessageSquareQuote, Send } from 'lucide-react';
 
 const FEEDBACK_TYPES = [
   { id: 'request-book', label: 'Đề xuất thêm sách' },

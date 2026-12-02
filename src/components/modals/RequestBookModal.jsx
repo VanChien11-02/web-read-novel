@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, BookPlus, Sparkles } from 'lucide-react';
+import { X, BookPlus, Sparkles } from 'lucide-react';
 
 const PALETTES = [
   { name: 'Xanh Lá Cây', spine: '#2d6a4f', text: '#f8fafc', cover: '#d4ebd9' },
@@ -29,18 +29,23 @@ export default function RequestBookModal({ isOpen, onClose, onSubmitBook }) {
       title: title.trim(),
       author: author.trim(),
       category: 'sach-cua-ban',
+      genre: 'TỦ SÁCH RIÊNG',
+      bookType: 'Truyện dài',
+      tagline: 'SÁCH CỦA BẠN',
       year: Number(year) || new Date().getFullYear(),
       spineColor: chosenPalette.spine,
       spineTextColor: chosenPalette.text,
       coverBg: chosenPalette.cover,
       coverTextColor: chosenPalette.spine,
+      coverAccentColor: '#b94a24',
       coverUrl: null,
       illustrationType: 'custom',
       badge: 'Sách Bạn Đã Thêm',
+      shortSynopsis: note.trim() || 'Tác phẩm được thêm vào bộ sưu tập cá nhân của bạn.',
       synopsis: note.trim() || 'Tác phẩm được thêm vào bộ sưu tập cá nhân của bạn.',
       excerpt: '“Những trang sách mở ra chân trời mới, đưa ta qua những miền ký ức ngọt ngào và những giấc mơ không bao giờ tắt...”',
       pages: 180,
-      rating: 5.0,
+      chaptersCount: 10,
       publisher: 'Bộ Sưu Tập Của Bạn',
     };
 

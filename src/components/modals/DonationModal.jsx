@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Heart, Copy, Check, Coffee, Sparkles } from 'lucide-react';
+import { X, Heart, Copy, Check, Coffee } from 'lucide-react';
 
 export default function DonationModal({ isOpen, onClose }) {
   const [copied, setCopied] = useState(false);

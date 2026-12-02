@@ -1,9 +1,13 @@
 import React, { useRef, useEffect, memo } from 'react';
+import { ChevronLeft, ChevronRight, BookPlus } from 'lucide-react';
+import ArchedWindowBackdrop from './ArchedWindowBackdrop';
 import BookSpine from './BookSpine';
 import ActiveBookCover from './ActiveBookCover';
 
 /**
- * Kệ sách 3D tương tác (Bookshelf) - Tối ưu Mobile Touch Swipe & React.memo
+ * Khối Kệ Sách Cửa Sổ:
+ * - Desktop: Hòa trực tiếp vào không gian tường phòng đọc với cửa sổ vòm phía sau, thanh gỗ đỡ sách 3D & nút điều hướng.
+ * - Mobile: Tiêu đề "Chạm sách. / Chạm ký ức.", bìa giữa kẹp giữa các cuốn lân cận trước cửa sổ vòm, vuốt ngang & nút < >.
  */
 const Bookshelf = memo(function Bookshelf({
   books,
@@ -12,13 +16,28 @@ const Bookshelf = memo(function Bookshelf({
   onOpenReader,
   onPrev,
   onNext,
+  isDarkMode,
+  activeCategory,
+  onOpenRequestBook,
 }) {
   const containerRef = useRef(null);
   const activeBookRef = useRef(null);
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
 
-  // Tự động cuộn mượt sao cho cuốn sách đang chọn luôn ở giữa khung nhìn (kể cả khi xoay/đổi kích thước màn hình)
+  const selectedIndex = books.findIndex((b) => b.id === selectedBook?.id);
+  const activeIndex = selectedIndex !== -1 ? selectedIndex : 0;
+  const currentActiveBook = books.length > 0 ? books[activeIndex] : null;
+
+  const leftBooks = books.slice(0, activeIndex);
+  const rightBooks = books.slice(activeIndex + 1);
+
+  const counterText =
+    books.length > 0
+      ? `${String(activeIndex + 1).padStart(2, '0')} / ${String(books.length).padStart(2, '0')}`
+      : '00 / 00';
+
+  // Tự động căn giữa cuốn đang chọn
   useEffect(() => {
     const centerActiveBook = (behavior = 'smooth') => {
       if (activeBookRef.current && containerRef.current) {
@@ -47,9 +66,8 @@ const Bookshelf = memo(function Bookshelf({
       clearTimeout(resizeTimer);
       window.removeEventListener('resize', handleResize);
     };
-  }, [selectedBook?.id]);
+  }, [currentActiveBook?.id, books.length]);
 
-  // Hỗ trợ cử chỉ vuốt trái/phải trên Mobile để lật sách nhanh
   const handleTouchStart = (e) => {
     if (e.touches.length === 1) {
       touchStartX.current = e.touches[0].clientX;
@@ -64,77 +82,172 @@ const Bookshelf = memo(function Bookshelf({
     touchStartX.current = null;
     touchStartY.current = null;
 
-    // Chỉ nhận vuốt ngang rõ ràng (> 45px và ưu thế ngang so với dọc)
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      if (dx < 0 && onNext) {
-        onNext();
-      } else if (dx > 0 && onPrev) {
-        onPrev();
-      }
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0 && onNext) onNext();
+      else if (dx > 0 && onPrev) onPrev();
     }
   };
 
-  if (!books || books.length === 0) {
-    return (
-      <div className="w-full h-56 md:h-80 flex flex-col items-center justify-center text-stone-500 font-serif px-4 text-center">
-        <p className="text-base md:text-lg">Không tìm thấy cuốn sách nào trong danh mục này.</p>
-        <p className="text-xs md:text-sm font-sans mt-1 opacity-70">Hãy thử tìm từ khóa khác hoặc đổi danh mục nhé!</p>
-      </div>
-    );
-  }
-
-  const selectedIndex = books.findIndex((b) => b.id === selectedBook?.id);
-  const activeIndex = selectedIndex !== -1 ? selectedIndex : 0;
-  const currentActiveBook = books[activeIndex];
-
-  const leftBooks = books.slice(0, activeIndex);
-  const rightBooks = books.slice(activeIndex + 1);
-
   return (
-    <div className="relative w-full py-1 md:py-4 flex flex-col items-center justify-center">
-      {/* Vùng chứa các cuốn sách đứng san sát nhau */}
-      <div
-        ref={containerRef}
-        className="w-full max-w-7xl overflow-x-auto no-scrollbar px-4 md:px-12 py-4 md:py-8 flex items-end justify-start md:justify-center gap-1 md:gap-1.5"
-      >
-        {/* Hàng gáy sách bên trái */}
-        {leftBooks.map((book) => (
-          <BookSpine
-            key={book.id}
-            book={book}
-            onSelect={onSelectBook}
-          />
-        ))}
-
-        {/* Cuốn sách đang chọn mở to ở giữa (hỗ trợ vuốt ngang trên Mobile) */}
-        {currentActiveBook && (
-          <div
-            ref={activeBookRef}
-            className="z-20"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            <ActiveBookCover
-              book={currentActiveBook}
-              onOpenReader={onOpenReader}
-            />
-          </div>
-        )}
-
-        {/* Hàng gáy sách bên phải */}
-        {rightBooks.map((book) => (
-          <BookSpine
-            key={book.id}
-            book={book}
-            onSelect={onSelectBook}
-          />
-        ))}
+    <section className="w-full flex flex-col justify-between h-full">
+      {/* ================= TIÊU ĐỀ TRÊN MOBILE ================= */}
+      <div className="lg:hidden px-1 mb-2">
+        <h1 className="font-serif text-[28px] leading-[1.15] font-normal text-[#231b15] dark:text-[#f1f5f9]">
+          Chạm sách.
+          <br />
+          Chạm ký ức.
+        </h1>
       </div>
 
-      {/* Mặt phẳng gờ kệ sách đỡ chân sách (không dùng filter blur) */}
-      <div className="w-[92%] max-w-5xl h-2 bg-gradient-to-r from-transparent via-stone-500/35 to-transparent rounded-full -mt-4 md:-mt-7 shadow-[0_8px_16px_rgba(0,0,0,0.12)] pointer-events-none" />
-      <div className="w-[82%] max-w-4xl h-0.5 bg-white/40 rounded-full -mt-2 pointer-events-none" />
-    </div>
+      {/* ================= KHÔNG GIAN KỆ SÁCH TRONG PHÒNG ================= */}
+      <div className="relative flex flex-col justify-between h-full pt-1 lg:pt-2 pb-1">
+        {/* Header trên Desktop (trực tiếp trên tường phòng đọc) */}
+        <div className="hidden lg:flex items-start justify-between gap-4 relative z-10 px-1">
+          <div>
+            <h1 className="font-serif text-3xl xl:text-[40px] leading-[1.14] font-normal text-[#231b15] dark:text-[#f1f5f9]">
+              Mở sách ra.
+              <br />
+              Chạm miền ký ức.
+            </h1>
+            <p className="font-sans text-xs text-[#736557] dark:text-[#8fa3bf] mt-2">
+              Không vội vàng. Cứ chọn một câu chuyện bạn thương.
+            </p>
+          </div>
+
+          <span className="font-mono text-xs tracking-widest text-[#736557] dark:text-[#8fa3bf] pt-1 pr-2">
+            {counterText}
+          </span>
+        </div>
+
+        {/* Sân khấu Kệ Sách + Cửa Sổ Vòm */}
+        <div
+          className="relative w-full min-h-[260px] md:min-h-[345px] flex flex-col justify-end pt-4 pb-1"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* Khung cửa sổ vòm & phào chỉ phòng đọc */}
+          <ArchedWindowBackdrop isDarkMode={isDarkMode} />
+
+          {books.length === 0 ? (
+            <div className="relative z-20 w-full h-56 flex flex-col items-center justify-center text-center px-4 surface-card rounded-3xl">
+              <p className="font-serif text-lg text-[#231b15] dark:text-[#f1f5f9]">
+                {activeCategory === 'sach-cua-ban'
+                  ? 'Kệ sách của bạn hiện chưa có cuốn nào.'
+                  : 'Không tìm thấy cuốn sách nào phù hợp.'}
+              </p>
+              <p className="font-sans text-xs text-[#736557] dark:text-[#8fa3bf] mt-1.5 max-w-sm">
+                {activeCategory === 'sach-cua-ban'
+                  ? 'Bạn có thể tự thêm một tác phẩm yêu thích để lưu trên trình duyệt.'
+                  : 'Hãy thử tìm với từ khóa khác hoặc chuyển sang danh mục Tất cả nhé!'}
+              </p>
+              {activeCategory === 'sach-cua-ban' && onOpenRequestBook && (
+                <button
+                  type="button"
+                  onClick={onOpenRequestBook}
+                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#b94a24] text-white dark:bg-[#d9ef68] dark:text-[#0b1526] hover:opacity-95 transition-opacity"
+                >
+                  <BookPlus className="w-4 h-4" />
+                  <span>Thêm sách vào kệ</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="relative z-20 flex flex-col items-center">
+              {/* Dãy sách cuộn ngang, tự căn giữa ActiveBookCover */}
+              <div
+                ref={containerRef}
+                className="w-full overflow-x-auto no-scrollbar px-3 md:px-5 pt-3 pb-1.5 flex items-end justify-start lg:justify-center gap-1.5 md:gap-2"
+              >
+                {leftBooks.map((book) => (
+                  <BookSpine
+                    key={book.id}
+                    book={book}
+                    onSelect={onSelectBook}
+                  />
+                ))}
+
+                {currentActiveBook && (
+                  <div ref={activeBookRef} className="z-20 flex-shrink-0">
+                    <ActiveBookCover
+                      book={currentActiveBook}
+                      onOpenReader={onOpenReader}
+                    />
+                  </div>
+                )}
+
+                {rightBooks.map((book) => (
+                  <BookSpine
+                    key={book.id}
+                    book={book}
+                    onSelect={onSelectBook}
+                  />
+                ))}
+              </div>
+
+              {/* Thanh kệ sách gỗ/đá dày 3D đỡ chân sách */}
+              <div className="w-full relative -mt-0.5 pointer-events-none">
+                <div className="w-full h-3 rounded-sm bg-gradient-to-b from-[#d8c7a9] via-[#bfa988] to-[#9b8464] dark:from-[#2c4368] dark:via-[#1e3252] dark:to-[#111f36] shadow-[0_12px_22px_rgba(0,0,0,0.3)] border-t border-white/30 dark:border-white/10" />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Thanh điều hướng dưới kệ trên Desktop */}
+        <div className="hidden lg:flex items-center justify-between gap-3 pt-3 px-1 relative z-20">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onPrev}
+              disabled={books.length <= 1}
+              aria-label="Cuốn sách trước"
+              className="w-9 h-9 rounded-full surface-pill border border-black/5 dark:border-white/10 flex items-center justify-center hover:opacity-85 active:scale-95 transition-all disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="font-sans text-[10px] font-bold uppercase tracking-[0.16em] text-[#857566] dark:text-[#7c90ad]">
+              CHẠM GÁY SÁCH ĐỂ KHÁM PHÁ
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={books.length <= 1}
+            aria-label="Cuốn sách tiếp theo"
+            className="w-9 h-9 rounded-full surface-pill border border-black/5 dark:border-white/10 flex items-center justify-center hover:opacity-85 active:scale-95 transition-all disabled:opacity-35 disabled:cursor-not-allowed"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Thanh điều hướng dưới kệ trên Mobile */}
+      <div className="flex lg:hidden items-center justify-between gap-3 mt-3 px-1">
+        <button
+          type="button"
+          onClick={onPrev}
+          disabled={books.length <= 1}
+          aria-label="Cuốn sách trước"
+          className="w-10 h-10 rounded-full surface-card flex items-center justify-center text-[#231b15] dark:text-[#f1f5f9] active:scale-95 disabled:opacity-35"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        <span className="font-mono text-[11px] tracking-[0.14em] uppercase text-[#736557] dark:text-[#8fa3bf]">
+          {counterText} · KHÁM PHÁ
+        </span>
+
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={books.length <= 1}
+          aria-label="Cuốn sách tiếp theo"
+          className="w-10 h-10 rounded-full surface-card flex items-center justify-center text-[#231b15] dark:text-[#f1f5f9] active:scale-95 disabled:opacity-35"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    </section>
   );
 });
 
