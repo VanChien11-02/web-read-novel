@@ -10,6 +10,7 @@ import {
   VolumeX,
   ChevronDown,
 } from 'lucide-react';
+import ChapterList from './ChapterList';
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 const SLEEP_OPTIONS = [15, 30, 45, 60];
@@ -46,6 +47,7 @@ export default function AudiobookPlayer({ book, audiobook }) {
     isMuted,
     sleepTimerMinutes,
     sleepTimerSecondsRemaining,
+    autoNext,
     togglePlay,
     seek,
     seekRelative,
@@ -56,6 +58,8 @@ export default function AudiobookPlayer({ book, audiobook }) {
     toggleMute,
     setSleepTimer,
     toggleExpand,
+    toggleAutoNext,
+    selectChapter,
   } = audiobook;
   const playLabel = isPlaying ? 'Tạm dừng giọng đọc' : 'Phát giọng đọc';
   const muteLabel = isMuted || volume === 0 ? 'Bật âm lượng giọng đọc' : 'Tắt tiếng giọng đọc';
@@ -63,7 +67,7 @@ export default function AudiobookPlayer({ book, audiobook }) {
   return (
     <section
       aria-label="Trình phát sách nói"
-      className="space-y-2.5 rounded-2xl border border-[#dfd3be] dark:border-white/10 bg-[#ebe0cc]/45 dark:bg-[#0b1526]/60 p-3"
+      className="space-y-1.5 rounded-2xl border border-[#dfd3be] dark:border-white/10 bg-[#ebe0cc]/45 dark:bg-[#0b1526]/60 p-2.5 sm:space-y-2.5 sm:p-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -157,8 +161,33 @@ export default function AudiobookPlayer({ book, audiobook }) {
         </button>
       </div>
 
-      <details className="group border-t border-[#dfd3be] text-xs text-[#5e5043] dark:border-white/10 dark:text-[#b7c7de]">
-        <summary className="flex cursor-pointer list-none items-center gap-2 py-2 font-semibold [&::-webkit-details-marker]:hidden">
+      <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#dfd3be] pt-1.5 dark:border-white/10 sm:pt-2">
+        <ChapterList
+          key={book.id}
+          chapters={chapters}
+          currentChapterIndex={currentChapterIndex}
+          selectChapter={selectChapter}
+        />
+
+        <button
+          type="button"
+          role="switch"
+          aria-label="Tự chuyển chương"
+          aria-checked={autoNext}
+          onClick={toggleAutoNext}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-[#5e5043] hover:bg-black/5 dark:text-[#b7c7de] dark:hover:bg-white/10"
+        >
+          Tự chuyển
+          <span className={`rounded-md px-1.5 py-1 ${
+            autoNext ? 'bg-[#b94a24] text-white dark:bg-[#d9ef68] dark:text-[#0b1526]' : 'surface-pill'
+          }`}>
+            {autoNext ? 'Bật' : 'Tắt'}
+          </span>
+        </button>
+      </div>
+
+      <details className="group text-xs text-[#5e5043] dark:text-[#b7c7de]">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 font-semibold sm:min-h-0 sm:py-2 [&::-webkit-details-marker]:hidden">
           <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
           Tùy chọn nghe
           {sleepTimerMinutes && (
