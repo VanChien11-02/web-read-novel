@@ -59,32 +59,24 @@ Tài liệu này tổng hợp toàn bộ các Form biểu mẫu, trường nhậ
 
 ## 2. Bố Cục Trang Chủ & Trình Phát Audiobook Chính
 
-### 2.1. Cấu Trúc Bố Trí Dọc Tại Trang Chủ
-Giao diện chính được sắp xếp theo đúng thứ tự ưu tiên:
+### 2.1. Bố cục trang chủ
+
+`MainWorkspace` đặt kệ sách bên trái và thẻ chi tiết sách bên phải trên máy tính. Trên điện thoại, thẻ chi tiết xếp ngay dưới kệ. Nhạc nền nằm ở dải điều khiển bên dưới hai khu vực này.
+
 1. **Kệ sách 3D và bìa sách trung tâm**.
-2. **Tên truyện và năm xuất bản** (`BookTitleDisplay`).
-3. **Trình phát Audio Đọc Truyện chính** (`AudiobookPlayer`):
-   - **Thanh tiến trình audio**: Hiển thị thời gian hiện tại / tổng thời lượng, có thể kéo tua linh hoạt.
-   - **Hàng nút điều khiển**: Chuyển chương trước, Lùi 15s (`-15s`), Play/Pause, Tiến 15s (`+15s`), Chuyển chương sau.
-   - **Tốc độ đọc**: Lựa chọn nhanh `0.75x`, `1x`, `1.25x`, `1.5x`, `2x`.
-   - **Âm lượng**: Icon loa và thanh trượt âm lượng 0–100% kèm chế độ tắt tiếng.
-   - **Hẹn giờ tắt (Sleep Timer)**: Tùy chọn 15, 30, 45, 60 phút kèm đồng hồ đếm ngược.
-   - **Tự động chuyển chương (Auto Next)**: Tự động phát tiếp khi hết chương.
-   - **Lưu vị trí nghe lần cuối (Resume Playback)**: Tự động lưu tiến trình theo từng cuốn sách vào `localStorage`.
-4. **Trạng thái thu gọn (Mini Audio Bar)**:
-   - Khi bấm nút thu gọn, audio player chính ẩn đi và xuất hiện thanh mini audio bar nhỏ gọn cố định ở đáy màn hình.
-   - Bấm vào thanh mini bar sẽ mở rộng lại trình phát đầy đủ.
-5. **Thanh tìm kiếm, Góp ý và các chức năng phụ** (`GlassControls`):
-   - Ô tìm kiếm thời gian thực ("Tìm truyện...").
-   - Nút `Góp ý` mở `FeedbackModal`.
-   - Nút chuyển Dark/Light Mode.
-   - Cụm **Nhạc nền thư giãn phụ (Ambient Sound)**:
-     - Hiển thị tên bài đang chọn kèm số thứ tự (vd: `Nắng qua ô cửa (1/10)`).
-     - **Menu Danh sách bài hát (Playlist Dropdown)**: Nhấp vào tên bài để mở danh sách 10 bản nhạc nền (Piano, Acoustic, Ambient) có số thứ tự, thể loại, thời lượng, nhãn chế độ phát hiện tại và dấu tích chọn bài đang phát.
-     - Nút lùi bài (`SkipBack`) và tiến bài (`SkipForward`).
-     - **Chế độ chuyển bài**:
-       - Nút **Chạy lại bài hiện tại (`Repeat1`)**: Lặp lại bài đang chọn khi kết thúc.
-       - Nút **Phát ngẫu nhiên (`Shuffle`)**: Tự động chuyển sang bài ngẫu nhiên khác khi kết thúc hoặc bấm Next.
-       - *Mặc định (không chọn cả 2)*: Chuyển bài **tuần tự** từ bài 1 đến bài 10 rồi quay vòng.
-     - **Thanh điều chỉnh âm lượng & Tắt tiếng (`Volume2`/`VolumeX` + Slider)**: Điều chỉnh trực tiếp độ lớn nhạc nền qua Web Audio Master GainNode, độc lập với âm lượng giọng đọc Audiobook.
-     - Công tắc gạt Bật/Tắt riêng biệt, độc lập hoàn toàn với Audio đọc truyện.
+2. **Thẻ chi tiết sách** (`BookDetailCard`) hiển thị tên, tác giả, năm xuất bản, số chương, trình phát sách nói và nút **Đọc thử & chi tiết sách**.
+3. **Dải công cụ** đặt `AmbientMusicControl` bên dưới kệ và thẻ chi tiết. Trên máy tính, dải này còn có ô tìm kiếm, nút **Góp ý** và nút đổi giao diện.
+
+### 2.2. Trình phát sách nói và danh sách chương
+
+- `AudiobookPlayer` có thanh tua và hàng nút **Chương trước**, **Lùi 15 giây**, **Phát/Tạm dừng**, **Tiến 15 giây** và **Chương kế tiếp**. Trên điện thoại, thẻ dùng lề và khoảng cách dọc nhỏ hơn.
+- Nút **Danh sách chương** mở `ChapterList` ngay phía trên nút. Danh sách cuộn được, hiển thị số thứ tự, tên, thời lượng và đánh dấu chương hiện tại.
+- Chọn một chương để chuyển đến đầu chương, giữ trạng thái phát hoặc tạm dừng đang có và đóng danh sách. Bấm lại nút mở, bấm ra ngoài hoặc nhấn `Escape` khi tiêu điểm đang ở nút mở hay một mục trong menu để đóng. Khi chọn chương hoặc nhấn `Escape`, tiêu điểm trở về nút mở.
+- Nút **Tự chuyển** quyết định có chuyển sang chương kế tiếp khi hết chương. Phần **Tùy chọn nghe** chứa tốc độ `0.75×`, `1×`, `1.25×`, `1.5×`, `2×`, hẹn giờ tắt sau 15, 30, 45 hoặc 60 phút, âm lượng và tắt tiếng.
+- Tiến trình nghe được lưu theo từng cuốn vào `localStorage`. Nút **Thu gọn trình phát audio** đưa bộ điều khiển xuống `MiniAudioBar` ở đáy màn hình. Bấm **Mở trình phát** hoặc nút mở rộng trên thanh để quay lại thẻ đầy đủ.
+
+### 2.3. Nhạc nền thư giãn
+
+- Nút có biểu tượng danh sách và chỉ số bài hiện tại, ví dụ `1/10`, mở menu phía trên thẻ. Menu hiển thị tên bài, thể loại, thời lượng, chế độ phát và dấu tích ở bài đang chọn.
+- Các nút phát, tạm dừng, chuyển bài, phát ngẫu nhiên, lặp lại và âm lượng điều khiển nhạc nền độc lập với sách nói. Khi cả lặp lại và ngẫu nhiên đều tắt, hệ thống chuyển bài tuần tự.
+- Ở độ rộng 320 px và 390 px, cụm nút phát và âm lượng nằm cùng một hàng. Thanh tiến trình nằm ngay phía trên hàng nút.

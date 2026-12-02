@@ -26,7 +26,7 @@ Tài liệu này cung cấp bức tranh toàn cảnh về kiến trúc Frontend 
 |  | - Tab "VĂN HỌC NƯỚC NGOÀI"|                                  |                                 |
 |  | - Tab "SÁCH CỦA BẠN"      |                                  v                                 |
 |  +---------------------------+              +--------------------------------------------------+  |
-|                                             | 1. Tên Truyện & Năm Xuất Bản (BookTitleDisplay)  |  |
+|                                             | 1. Thẻ chi tiết sách (BookDetailCard)           |  |
 |                                             +--------------------------------------------------+  |
 |                                                                 |                                 |
 |                                                                 v                                 |
@@ -34,14 +34,14 @@ Tài liệu này cung cấp bức tranh toàn cảnh về kiến trúc Frontend 
 |                        | 2, 3, 4. AUDIOBOOK PLAYER (CHỨC NĂNG ĐỌC TRUYỆN CHÍNH - useAudiobook) |  |
 |                        | - 2. Thanh tiến trình audio (kéo tua, thời gian thực / tổng thời gian)|  |
 |                        | - 3. Điều khiển: Phát/Tạm dừng, Lùi 15s (-15s), Tiến 15s (+15s)      |  |
-|                        |      Chuyển chương trước/sau, Danh sách chương chọn lọc               |  |
+|                        |      Chuyển chương trước/sau, menu Danh sách chương (ChapterList)     |  |
 |                        | - 4. Tốc độ đọc (0.75x–2x), Âm lượng & Tắt tiếng, Hẹn giờ tắt (Sleep) |  |
 |                        |      Tự động phát chương tiếp theo (Auto Next), Nút Thu gọn           |  |
 |                        +-----------------------------------------------------------------------+  |
 |                                                                 |                                 |
 |                                                                 v                                 |
 |                        +-----------------------------------------------------------------------+  |
-|                        | 5. CÔNG CỤ PHỤ & NHẠC NỀN THƯ GIÃN (GlassControls)                    |  |
+|                        | 5. DẢI CÔNG CỤ & NHẠC NỀN THƯ GIÃN (AmbientMusicControl)               |  |
 |                        | - Ô tìm kiếm thời gian thực ("Tìm truyện...")                         |  |
 |                        | - Nút "Góp ý" (Mở FeedbackModal)                                      |  |
 |                        | - Nút chuyển Dark/Light Mode                                          |  |
@@ -90,6 +90,8 @@ Tài liệu này cung cấp bức tranh toàn cảnh về kiến trúc Frontend 
 
 ### 2.2. Luồng Audiobook Đọc Truyện (Audiobook Playback & Control Flow)
 
+`MainWorkspace` gọi `useAudiobook(selectedBook)` và chia sẻ trạng thái với `AudiobookPlayer` trong `BookDetailCard` và với `MiniAudioBar` khi trình phát thu gọn. `ChapterList` nằm trong `AudiobookPlayer` và quản lý trạng thái mở menu tại chỗ.
+
 ```
 [Người dùng bấm nút Play trên AudiobookPlayer / MiniAudioBar]
                                │
@@ -115,6 +117,7 @@ Tài liệu này cung cấp bức tranh toàn cảnh về kiến trúc Frontend 
 ```
 
 - **Lùi / Tiến 15 giây (`seekRelative`)**: Bấm `-15s` hoặc `+15s`, audio lập tức nhảy mốc thời gian tương ứng và lưu tiến trình mới.
+- Nút **Danh sách chương** mở menu cuộn ngay phía trên nút. Khi người dùng chọn một mục, `selectChapter` cập nhật chương, đưa thời gian về `0` và lưu vị trí theo ID sách. Menu đóng và trả tiêu điểm về nút mở.
 - **Tốc độ đọc (`changeRate`)**: Người dùng chọn `0.75x`, `1x`, `1.25x`, `1.5x`, `2x`; tốc độ đếm thời gian và phát audio tự động nhân tỉ lệ.
 - **Thu gọn / Mở rộng Player**:
   - Khi bấm nút mũi tên xuống `v`, `AudiobookPlayer` ẩn đi và `MiniAudioBar` xuất hiện cố định ở đáy màn hình.
@@ -127,10 +130,10 @@ Tài liệu này cung cấp bức tranh toàn cảnh về kiến trúc Frontend 
 | Đặc tính | Audio Đọc Truyện (Audiobook) | Nhạc Nền Thư Giãn (Ambient Music) |
 | :--- | :--- | :--- |
 | **Vai trò** | **Chức năng chính**, cốt lõi của website | **Chức năng phụ**, tăng trải nghiệm thư giãn |
-| **Vị trí** | Nằm ngay dưới Tên truyện, ở trung tâm màn hình | Nằm ở thanh công cụ đáy, dạng công tắc gọn gàng |
-| **Biểu tượng** | Tai nghe `Headphones`, nút Play tròn lớn | Nốt nhạc `Music2`, công tắc gạt toggle switch |
+| **Vị trí** | Nằm trong thẻ chi tiết. Thẻ ở bên phải kệ trên máy tính và dưới kệ trên điện thoại. | Nằm ở dải điều khiển dưới kệ và thẻ chi tiết, với các nút phát và chỉnh âm lượng cùng hàng trên điện thoại. |
+| **Danh sách** | `ChapterList` mở phía trên nút **Danh sách chương**. | Nút danh sách nhạc nền mở menu phía trên thẻ. |
 | **Điều khiển** | Tua tiến độ, Lùi/Tiến 15s, Tốc độ, Chương, Sleep Timer | Bật/Tắt, Chọn bài (Playlist), Trước/Sau, Lặp lại/Ngẫu nhiên/Tuần tự, Âm lượng |
-| **Nội dung** | Giọng đọc nội dung từng chương sách | Chuỗi hòa âm Piano / Hộp nhạc êm dịu (Web Audio API) |
+| **Nội dung** | Tiến độ nghe được mô phỏng theo dữ liệu thời lượng từng chương. | Chuỗi hòa âm Piano / Hộp nhạc êm dịu (Web Audio API) |
 
 ---
 
