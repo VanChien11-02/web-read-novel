@@ -2,17 +2,11 @@ import React, { useState, useCallback } from 'react';
 import useAudiobook from '../hooks/useAudiobook';
 import Bookshelf from './bookshelf/Bookshelf';
 import BookDetailCard from './book-details/BookDetailCard';
-import AudiobookPlayer from './audiobook/AudiobookPlayer';
 import ChapterListCard from './audiobook/ChapterListCard';
 import ChapterListModal from './audiobook/ChapterListModal';
 import MiniAudioBar from './audiobook/MiniAudioBar';
 import AmbientMusicControl from './controls/AmbientMusicControl';
 
-/**
- * Không gian làm việc chính (Lưới 2 cột trên Desktop, xếp dọc gọn trên Mobile).
- * Bookshelf & AmbientMusicControl đều được bọc React.memo nên khi đồng hồ audiobook
- * nhảy mỗi giây, chỉ có BookDetailCard, AudiobookPlayer và MiniAudioBar cập nhật.
- */
 export default function MainWorkspace({
   books,
   selectedBook,
@@ -48,47 +42,20 @@ export default function MainWorkspace({
           />
         </div>
 
-        <div className="hidden lg:block lg:col-span-5 xl:col-span-4">
-          <BookDetailCard
-            book={selectedBook}
-            isPlaying={audiobook.isPlaying}
-            currentChapterIndex={audiobook.currentChapterIndex}
-            currentTime={audiobook.currentTime}
-            onTogglePlay={audiobook.togglePlay}
-            onOpenReader={onOpenReader}
-          />
-        </div>
+        <BookDetailCard
+          book={selectedBook}
+          audiobook={audiobook}
+          onOpenReader={onOpenReader}
+        />
       </div>
 
-      {/* ================= HÀNG DƯỚI: AUDIOBOOK PLAYER (TRÁI) + NHẠC NỀN & DANH SÁCH CHƯƠNG (PHẢI) ================= */}
-      <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
+      <div className="relative grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 md:gap-5 items-start">
         <div className="reading-room-rail" aria-hidden="true" />
-        {/* Audio Đọc Truyện chính (ẩn phần card lớn khi người dùng thu gọn thành MiniAudioBar) */}
-        {audiobook.isExpanded && (
-          <div className="lg:col-span-7 xl:col-span-8">
-            <AudiobookPlayer
-              book={selectedBook}
-              audiobook={audiobook}
-              onOpenReader={onOpenReader}
-            />
-          </div>
-        )}
-
-        {/* Cột Phải (Desktop): Nhạc nền trên + Danh sách chương dưới | Mobile: 2 cột song song */}
-        <div
-          className={`grid grid-cols-2 lg:flex lg:flex-col gap-3 justify-between ${
-            audiobook.isExpanded
-              ? 'lg:col-span-5 xl:col-span-4'
-              : 'lg:col-span-12 lg:grid lg:grid-cols-2'
-          }`}
-        >
-          {/* Nhạc nền thư giãn: Mobile bên phải (order-2), Desktop bên trên (lg:order-1) */}
-          <div className="order-2 lg:order-1">
-            <AmbientMusicControl />
-          </div>
-
-          {/* Danh sách chương: Mobile bên trái (order-1), Desktop bên dưới (lg:order-2) */}
-          <div className="order-1 lg:order-2">
+        <div className={selectedBook ? 'order-2 min-w-0 lg:order-1' : 'col-span-full min-w-0'}>
+          <AmbientMusicControl />
+        </div>
+        {selectedBook && (
+          <div className="order-1 min-w-0 lg:order-2">
             <ChapterListCard
               book={selectedBook}
               chapters={audiobook.chapters}
@@ -99,7 +66,7 @@ export default function MainWorkspace({
               onOpenChapterList={handleOpenChapters}
             />
           </div>
-        </div>
+        )}
       </div>
 
       {/* ================= THANH MINI AUDIO CỐ ĐỊNH CẠNH DƯỚI KHI THU GỌN ================= */}
