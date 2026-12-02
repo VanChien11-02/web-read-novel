@@ -1,17 +1,16 @@
 import React, { useState, useRef, useEffect, memo } from 'react';
-import { BookMarked, ChevronDown, Check, Plus, User } from 'lucide-react';
+import { BookMarked, ChevronDown, Check, Plus } from 'lucide-react';
 import { CATEGORIES } from '../../data/mockBooks';
 
 /**
  * Thanh lọc danh mục:
  * - Desktop: 4 tab bên trái, tab "Sách của bạn" bên phải (+ nút thêm sách khi đang ở tab Sách của bạn)
- * - Mobile: Dropdown pill danh mục bên trái + nút "Sách của bạn" & "Tài khoản" bên phải
+ * - Mobile: Dropdown danh mục bên trái, nút "Sách của bạn" bên phải
  */
 const CategoryTabs = memo(function CategoryTabs({
   activeCategory,
   onSelectCategory,
   onOpenRequestBook,
-  onOpenAuth,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -131,7 +130,7 @@ const CategoryTabs = memo(function CategoryTabs({
           )}
         </div>
 
-        {/* Nút nhanh bên phải trên Mobile: Sách của bạn & Tài khoản */}
+        {/* Sách của bạn + nút Thêm sách */}
         <div className="flex items-center gap-2">
           {activeCategory === 'sach-cua-ban' && onOpenRequestBook && (
             <button
@@ -156,16 +155,6 @@ const CategoryTabs = memo(function CategoryTabs({
             }`}
           >
             <BookMarked className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenAuth('login')}
-            title="Đăng nhập / Tài khoản"
-            aria-label="Đăng nhập hoặc đăng ký tài khoản"
-            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#e9dfcd] dark:bg-[#17263d] border border-[#d6c9b3] dark:border-white/10 text-[#6a5b4d] dark:text-[#b7c7de]"
-          >
-            <User className="w-4 h-4" />
           </button>
         </div>
       </div>

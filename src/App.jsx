@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import AmbientAtmosphere from './components/background/AmbientAtmosphere';
 import Header from './components/header/Header';
+import { BookSearch, FeedbackButton, ThemeToggle } from './components/header/PageControls';
 import CategoryTabs from './components/header/CategoryTabs';
 import MainWorkspace from './components/MainWorkspace';
 import Footer from './components/footer/Footer';
@@ -120,8 +121,8 @@ export default function App() {
         isDonateModalOpen ||
         isAuthModalOpen ||
         isRequestBookModalOpen ||
-        e.target.tagName === 'INPUT' ||
-        e.target.tagName === 'TEXTAREA'
+        e.defaultPrevented ||
+        e.target.closest?.('input, textarea, select, dialog')
       ) {
         return;
       }
@@ -132,7 +133,7 @@ export default function App() {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         selectNextBook();
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && !e.target.closest?.('button, a, summary')) {
         e.preventDefault();
         if (selectedBook) {
           setIsReaderOpen(true);
@@ -165,6 +166,7 @@ export default function App() {
           onSearchChange={setSearchQuery}
           isDarkMode={isDarkMode}
           onToggleDarkMode={handleToggleDarkMode}
+          onOpenFeedback={handleOpenFeedback}
           onOpenDonate={handleOpenDonate}
           onOpenAuth={handleOpenAuth}
         />
@@ -172,7 +174,6 @@ export default function App() {
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
           onOpenRequestBook={handleOpenRequestBook}
-          onOpenAuth={handleOpenAuth}
         />
       </div>
 
@@ -187,14 +188,19 @@ export default function App() {
         isDarkMode={isDarkMode}
         activeCategory={activeCategory}
         onOpenRequestBook={handleOpenRequestBook}
+        desktopControls={(
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            <div className="w-44 xl:w-56">
+              <BookSearch value={searchQuery} onChange={setSearchQuery} placeholder="Tìm sách hoặc tác giả..." />
+            </div>
+            <FeedbackButton onOpenFeedback={handleOpenFeedback} />
+            <ThemeToggle isDarkMode={isDarkMode} onToggleDarkMode={handleToggleDarkMode} />
+          </div>
+        )}
       />
 
       {/* 4. Footer */}
-      <Footer
-        onOpenFeedback={handleOpenFeedback}
-        onOpenDonate={handleOpenDonate}
-        onOpenAuth={handleOpenAuth}
-      />
+      <Footer />
 
       {/* 5. Modals & Toast */}
       <BookReaderModal

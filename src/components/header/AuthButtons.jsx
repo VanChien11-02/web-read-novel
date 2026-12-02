@@ -9,7 +9,7 @@ const AuthButtons = memo(function AuthButtons({ onOpenAuth }) {
       <button
         type="button"
         onClick={() => onOpenAuth('login')}
-        className="px-4 py-2 rounded-lg text-xs font-semibold tracking-wide bg-[#e9dfcd] hover:bg-[#e1d4be] dark:bg-[#17263d] dark:hover:bg-[#1f3250] text-[#231b15] dark:text-[#e2e8f0] border border-[#d6c9b3] dark:border-white/10 transition-colors"
+        className="min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-xs font-semibold tracking-wide bg-[#e9dfcd] hover:bg-[#e1d4be] dark:bg-[#17263d] dark:hover:bg-[#1f3250] text-[#231b15] dark:text-[#e2e8f0] border border-[#d6c9b3] dark:border-white/10 transition-colors"
       >
         Đăng nhập
       </button>
@@ -17,7 +17,7 @@ const AuthButtons = memo(function AuthButtons({ onOpenAuth }) {
       <button
         type="button"
         onClick={() => onOpenAuth('register')}
-        className="px-4 py-2 rounded-lg text-xs font-semibold tracking-wide bg-[#b94a24] hover:bg-[#a03d1c] dark:bg-[#d9ef68] dark:hover:bg-[#c8e054] text-white dark:text-[#0b1526] shadow-xs transition-colors"
+        className="hidden lg:inline-flex px-4 py-2 rounded-lg text-xs font-semibold tracking-wide bg-[#b94a24] hover:bg-[#a03d1c] dark:bg-[#d9ef68] dark:hover:bg-[#c8e054] text-white dark:text-[#0b1526] shadow-xs transition-colors"
       >
         Đăng ký
       </button>

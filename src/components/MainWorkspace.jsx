@@ -15,6 +15,7 @@ export default function MainWorkspace({
   isDarkMode,
   activeCategory,
   onOpenRequestBook,
+  desktopControls,
 }) {
   const audiobook = useAudiobook(selectedBook);
 
@@ -46,6 +47,7 @@ export default function MainWorkspace({
       <div className="relative">
         <div className="reading-room-rail" aria-hidden="true" />
         <div className="mx-auto flex w-full max-w-md items-center justify-center gap-2 lg:max-w-[58rem]">
+          {desktopControls}
           <AmbientMusicControl />
         </div>
       </div>
