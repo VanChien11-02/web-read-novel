@@ -15,10 +15,10 @@ const Header = memo(function Header({
 }) {
   return (
     <header className="relative z-30 mx-auto w-full max-w-[1380px] px-4 pb-2 pt-3.5 md:px-8 md:pt-4">
-      <div className="flex items-center justify-between gap-3 lg:gap-5 border-b border-[#dfd3be]/80 dark:border-white/10 pb-3">
+      <div className="flex items-center justify-between gap-2 sm:gap-3 lg:gap-5 border-b border-[#dfd3be]/80 dark:border-white/10 pb-3">
         {/* Thương hiệu phòng đọc */}
-        <div className="flex min-w-0 shrink-0 items-center gap-2 lg:gap-2.5">
-          <div className="flex items-center justify-center text-[#b94a24] dark:text-[#d9ef68] lg:size-8">
+        <div className="flex min-w-0 lg:shrink-0 items-center gap-2 lg:gap-2.5">
+          <div className="flex shrink-0 items-center justify-center text-[#b94a24] dark:text-[#d9ef68] lg:size-8">
             <BookOpen className="size-5 lg:size-6 lg:stroke-[1.8]" />
           </div>
           <div className="min-w-0">

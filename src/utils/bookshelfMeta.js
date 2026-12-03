@@ -38,3 +38,11 @@ export function buildBookSpinePreview({ title = '', author = '', palette } = {})
     paletteName: activePalette.name,
   };
 }
+
+export function getMobileCategoryActions(activeCategory) {
+  const isPersonal = activeCategory === 'sach-cua-ban';
+  return {
+    showAddBook: isPersonal,
+    showPersonalShortcut: !isPersonal,
+  };
+}

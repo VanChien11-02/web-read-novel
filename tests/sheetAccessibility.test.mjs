@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createScrollLockManager, shouldCloseOnEscape } from '../src/utils/sheetAccessibility.js';
+import {
+  createScrollLockManager,
+  shouldCloseOnEscape,
+  resolveFocusTrapTarget,
+} from '../src/utils/sheetAccessibility.js';
 
 test('scroll lock restores prior overflow only after last sheet unlocks', () => {
   const manager = createScrollLockManager();
@@ -35,4 +39,19 @@ test('shouldCloseOnEscape only triggers when sheet is open and key is Escape', (
   assert.equal(shouldCloseOnEscape({ key: 'Escape', defaultPrevented: true }, true), false);
   assert.equal(shouldCloseOnEscape({ key: 'Enter', defaultPrevented: false }, true), false);
   assert.equal(shouldCloseOnEscape({ key: 'Escape', defaultPrevented: false }, false), false);
+});
+
+test('resolveFocusTrapTarget wraps Tab from last to first and Shift+Tab from first/panel to last', () => {
+  const first = { id: 'first' };
+  const middle = { id: 'middle' };
+  const last = { id: 'last' };
+  const panel = { id: 'panel' };
+  const items = [first, middle, last];
+
+  assert.equal(resolveFocusTrapTarget(items, last, false), first);
+  assert.equal(resolveFocusTrapTarget(items, first, true), last);
+  assert.equal(resolveFocusTrapTarget(items, panel, true), last);
+  assert.equal(resolveFocusTrapTarget(items, panel, false), first);
+  assert.equal(resolveFocusTrapTarget(items, middle, false), null);
+  assert.equal(resolveFocusTrapTarget([], panel, false), panel);
 });

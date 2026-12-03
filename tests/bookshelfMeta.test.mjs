@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countBooksByCategory, buildBookSpinePreview } from '../src/utils/bookshelfMeta.js';
+import {
+  countBooksByCategory,
+  buildBookSpinePreview,
+  getMobileCategoryActions,
+} from '../src/utils/bookshelfMeta.js';
 
 const SAMPLE_CATEGORIES = [
   { id: 'all', label: 'Tất cả' },
@@ -44,4 +48,15 @@ test('buildBookSpinePreview falls back cleanly for blank strings and preserves V
   });
   assert.equal(populated.displayTitle, 'Cho tôi xin một vé đi tuổi thơ');
   assert.equal(populated.displayAuthor, 'Nguyễn Nhật Ánh');
+});
+
+test('getMobileCategoryActions hides redundant personal chip when already on sach-cua-ban and shows add button', () => {
+  assert.deepEqual(getMobileCategoryActions('nguyen-nhat-anh'), {
+    showAddBook: false,
+    showPersonalShortcut: true,
+  });
+  assert.deepEqual(getMobileCategoryActions('sach-cua-ban'), {
+    showAddBook: true,
+    showPersonalShortcut: false,
+  });
 });

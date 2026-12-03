@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, memo } from 'react';
 import { BookMarked, ChevronDown, Check, Plus, MessageSquare } from 'lucide-react';
 import { CATEGORIES } from '../../data/mockBooks';
+import { getMobileCategoryActions } from '../../utils/bookshelfMeta';
 
 /**
  * Thanh lọc danh mục kiểu biên tập:
@@ -22,6 +23,7 @@ const CategoryTabs = memo(function CategoryTabs({
   const activeCatObj =
     CATEGORIES.find((c) => c.id === activeCategory) || CATEGORIES[0];
   const personalCount = categoryCounts['sach-cua-ban'];
+  const mobileActions = getMobileCategoryActions(activeCategory);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -120,13 +122,13 @@ const CategoryTabs = memo(function CategoryTabs({
 
       {/* ================= MOBILE CATEGORY BAR ================= */}
       <div className="flex lg:hidden items-center justify-between gap-2">
-        {/* Dropdown chọn danh mục */}
-        <div ref={dropdownRef} className="relative min-w-0">
+        {/* Dropdown chọn danh mục (tự co giãn theo chiều rộng còn lại) */}
+        <div ref={dropdownRef} className="relative min-w-0 flex-1">
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-9 items-center gap-1.5 px-3.5 rounded-full text-xs font-semibold bg-[#b94a24] text-[#fffaf2] dark:bg-[#d9ef68] dark:text-[#0b1526] shadow-xs max-w-[175px]"
+            className="inline-flex h-9 max-w-full items-center gap-1.5 px-3.5 rounded-full text-xs font-semibold bg-[#b94a24] text-[#fffaf2] dark:bg-[#d9ef68] dark:text-[#0b1526] shadow-xs"
           >
             <span className="truncate">{activeCatObj.label}</span>
             {typeof categoryCounts[activeCatObj.id] === 'number' && (
@@ -142,7 +144,7 @@ const CategoryTabs = memo(function CategoryTabs({
           </button>
 
           {mobileMenuOpen && (
-            <div className="absolute left-0 top-11 z-50 w-60 rounded-2xl folio-card p-1.5 shadow-2xl animate-fade-in">
+            <div className="absolute left-0 top-11 z-50 w-60 max-w-[calc(100vw-2rem)] rounded-2xl folio-card p-1.5 shadow-2xl animate-fade-in">
               {CATEGORIES.map((cat) => {
                 const isSelected = activeCategory === cat.id;
                 const count = categoryCounts[cat.id];
@@ -174,33 +176,33 @@ const CategoryTabs = memo(function CategoryTabs({
           )}
         </div>
 
-        {/* Bên phải Mobile: Sách của bạn (+ Thêm sách) + Góp ý */}
+        {/* Bên phải Mobile: lối mở Sách của bạn (ẩn khi đang ở đúng tab đó) hoặc nút Thêm sách + Góp ý */}
         <div className="flex shrink-0 items-center gap-1.5">
-          {activeCategory === 'sach-cua-ban' && onOpenRequestBook && (
+          {mobileActions.showAddBook && onOpenRequestBook && (
             <button
               type="button"
               onClick={onOpenRequestBook}
               aria-label="Thêm sách vào kệ"
               title="Thêm sách vào kệ"
-              className="size-9 rounded-full flex items-center justify-center bg-[#efe5d3] dark:bg-[#17263d] border border-[#d6c8b0] dark:border-white/10 text-[#231b15] dark:text-[#d9ef68]"
+              className="inline-flex h-9 items-center gap-1 px-2.5 sm:px-3 rounded-full text-xs font-semibold bg-[#efe5d3] dark:bg-[#17263d] border border-[#d6c8b0] dark:border-white/10 text-[#231b15] dark:text-[#d9ef68]"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Thêm sách</span>
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => onSelectCategory('sach-cua-ban')}
-            aria-label="Sách của bạn"
-            className={`inline-flex h-9 items-center gap-1.5 px-2.5 sm:px-3 rounded-full text-xs font-semibold border transition-colors ${
-              activeCategory === 'sach-cua-ban'
-                ? 'bg-[#b94a24] text-[#fffaf2] border-transparent dark:bg-[#d9ef68] dark:text-[#0b1526]'
-                : 'bg-[#efe5d3] dark:bg-[#17263d] border-[#d6c8b0] dark:border-white/10 text-[#4f4033] dark:text-[#cbd5e1]'
-            }`}
-          >
-            <BookMarked className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden min-[375px]:inline">Của bạn</span>
-          </button>
+          {mobileActions.showPersonalShortcut && (
+            <button
+              type="button"
+              onClick={() => onSelectCategory('sach-cua-ban')}
+              aria-label="Sách của bạn"
+              title="Sách của bạn"
+              className="inline-flex h-9 items-center gap-1.5 px-2.5 sm:px-3 rounded-full text-xs font-semibold bg-[#efe5d3] dark:bg-[#17263d] border border-[#d6c8b0] dark:border-white/10 text-[#4f4033] dark:text-[#cbd5e1] transition-colors"
+            >
+              <BookMarked className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Sách của bạn</span>
+            </button>
+          )}
 
           {onOpenFeedback && (
             <button

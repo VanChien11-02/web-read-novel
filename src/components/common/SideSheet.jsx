@@ -1,6 +1,11 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
-import { bodyScrollLock, shouldCloseOnEscape } from '../../utils/sheetAccessibility';
+import {
+  bodyScrollLock,
+  FOCUSABLE_SELECTOR,
+  resolveFocusTrapTarget,
+  shouldCloseOnEscape,
+} from '../../utils/sheetAccessibility';
 
 /**
  * Khung Side Sheet (desktop trượt từ cạnh phải) / Bottom Sheet (mobile trượt từ cạnh dưới)
@@ -30,6 +35,25 @@ export default function SideSheet({
       if (shouldCloseOnEscape(event, true)) {
         event.preventDefault();
         onClose?.();
+        return;
+      }
+
+      if (event.key === 'Tab' && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        const nextTarget = resolveFocusTrapTarget(
+          focusables,
+          document.activeElement,
+          event.shiftKey
+        );
+        if (nextTarget) {
+          event.preventDefault();
+          nextTarget.focus();
+        } else if (focusables.length === 0) {
+          event.preventDefault();
+          panelRef.current.focus();
+        }
       }
     };
 
