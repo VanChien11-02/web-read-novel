@@ -1,15 +1,25 @@
 import React, { memo } from 'react';
 
 /**
- * Cụm nút Đăng nhập / Đăng ký trên Header theo phong cách mới
+ * Cụm nút tài khoản trên Header:
+ * - Mobile (< lg): 1 nút "Tài khoản" gọn 1 chạm
+ * - Desktop (>= lg): Đăng nhập + Đăng ký
  */
 const AuthButtons = memo(function AuthButtons({ onOpenAuth }) {
   return (
-    <div className="inline-flex items-center gap-2">
+    <div className="inline-flex shrink-0 items-center gap-2">
       <button
         type="button"
         onClick={() => onOpenAuth('login')}
-        className="min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-xs font-semibold tracking-wide bg-[#e9dfcd] hover:bg-[#e1d4be] dark:bg-[#17263d] dark:hover:bg-[#1f3250] text-[#231b15] dark:text-[#e2e8f0] border border-[#d6c9b3] dark:border-white/10 transition-colors"
+        className="inline-flex lg:hidden h-9 items-center px-3.5 rounded-full text-xs font-semibold tracking-wide bg-[#b94a24] hover:bg-[#a23e1c] dark:bg-[#d9ef68] dark:hover:bg-[#cbe352] text-[#fffaf2] dark:text-[#0b1526] shadow-xs transition-colors"
+      >
+        Tài khoản
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onOpenAuth('login')}
+        className="hidden lg:inline-flex h-9 items-center px-3.5 rounded-full text-xs font-semibold tracking-wide bg-[#efe5d3] hover:bg-[#e6d8c0] dark:bg-[#17263d] dark:hover:bg-[#1f3250] text-[#231b15] dark:text-[#e2e8f0] border border-[#d6c8b0] dark:border-white/10 transition-colors"
       >
         Đăng nhập
       </button>
@@ -17,7 +27,7 @@ const AuthButtons = memo(function AuthButtons({ onOpenAuth }) {
       <button
         type="button"
         onClick={() => onOpenAuth('register')}
-        className="hidden lg:inline-flex px-4 py-2 rounded-lg text-xs font-semibold tracking-wide bg-[#b94a24] hover:bg-[#a03d1c] dark:bg-[#d9ef68] dark:hover:bg-[#c8e054] text-white dark:text-[#0b1526] shadow-xs transition-colors"
+        className="hidden lg:inline-flex h-9 items-center px-4 rounded-full text-xs font-semibold tracking-wide bg-[#b94a24] hover:bg-[#a23e1c] dark:bg-[#d9ef68] dark:hover:bg-[#cbe352] text-[#fffaf2] dark:text-[#0b1526] shadow-xs transition-colors"
       >
         Đăng ký
       </button>

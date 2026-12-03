@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import AmbientAtmosphere from './components/background/AmbientAtmosphere';
 import Header from './components/header/Header';
-import { BookSearch, FeedbackButton, ThemeToggle } from './components/header/PageControls';
 import CategoryTabs from './components/header/CategoryTabs';
 import MainWorkspace from './components/MainWorkspace';
 import Footer from './components/footer/Footer';
@@ -14,8 +13,10 @@ import AuthModal from './components/modals/AuthModal';
 import RequestBookModal from './components/modals/RequestBookModal';
 import Toast from './components/common/Toast';
 
-// Hooks
+// Hooks & Data Helpers
 import useBookshelf from './hooks/useBookshelf';
+import { CATEGORIES } from './data/mockBooks';
+import { countBooksByCategory } from './utils/bookshelfMeta';
 
 export default function App() {
   // Dark mode state (Mặc định Dark mode hoặc theo lựa chọn đã lưu)
@@ -39,6 +40,7 @@ export default function App() {
   }, [isDarkMode]);
 
   const {
+    allBooks,
     filteredBooks,
     selectedBook,
     activeCategory,
@@ -51,7 +53,12 @@ export default function App() {
     addNewBook,
   } = useBookshelf();
 
-  // Modal states
+  const categoryCounts = useMemo(
+    () => countBooksByCategory(allBooks, CATEGORIES),
+    [allBooks]
+  );
+
+  // Modal & Sheet states
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
@@ -122,7 +129,7 @@ export default function App() {
         isAuthModalOpen ||
         isRequestBookModalOpen ||
         e.defaultPrevented ||
-        e.target.closest?.('input, textarea, select, dialog')
+        e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')
       ) {
         return;
       }
@@ -174,6 +181,8 @@ export default function App() {
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
           onOpenRequestBook={handleOpenRequestBook}
+          onOpenFeedback={handleOpenFeedback}
+          categoryCounts={categoryCounts}
         />
       </div>
 
@@ -188,21 +197,12 @@ export default function App() {
         isDarkMode={isDarkMode}
         activeCategory={activeCategory}
         onOpenRequestBook={handleOpenRequestBook}
-        desktopControls={(
-          <div className="hidden shrink-0 items-center gap-2 lg:flex">
-            <div className="w-44 xl:w-56">
-              <BookSearch value={searchQuery} onChange={setSearchQuery} placeholder="Tìm sách hoặc tác giả..." />
-            </div>
-            <FeedbackButton onOpenFeedback={handleOpenFeedback} />
-            <ThemeToggle isDarkMode={isDarkMode} onToggleDarkMode={handleToggleDarkMode} />
-          </div>
-        )}
       />
 
       {/* 4. Footer */}
-      <Footer />
+      <Footer onOpenFeedback={handleOpenFeedback} onOpenDonate={handleOpenDonate} />
 
-      {/* 5. Modals & Toast */}
+      {/* 5. Modals, Side Sheets & Toast */}
       <BookReaderModal
         book={selectedBook}
         isOpen={isReaderOpen}
