@@ -184,9 +184,20 @@ const Bookshelf = memo(function Bookshelf({
                 ))}
               </div>
 
-              {/* Thanh kệ sách gỗ/đá dày 3D đỡ chân sách */}
+              {/* Thanh kệ sách gỗ dày 3D + bóng tiếp xúc + giá đỡ corbel */}
               <div className="w-full relative -mt-0.5 pointer-events-none">
-                <div className="w-full h-3 rounded-sm bg-gradient-to-b from-[#d8c7a9] via-[#bfa988] to-[#9b8464] dark:from-[#2c4368] dark:via-[#1e3252] dark:to-[#111f36] shadow-[0_12px_22px_rgba(0,0,0,0.3)] border-t border-white/30 dark:border-white/10" />
+                <div
+                  className="mx-auto h-1.5 w-[92%] rounded-full bg-black/20 dark:bg-black/50 blur-[3px] -mb-1"
+                  aria-hidden="true"
+                />
+                <div className="relative w-full h-3.5 rounded-sm bg-gradient-to-b from-[#e0cfa9] via-[#bfa57d] to-[#8f734e] dark:from-[#30496f] dark:via-[#1f3455] dark:to-[#101e34] shadow-[0_14px_24px_rgba(45,28,10,0.34)] dark:shadow-[0_16px_28px_rgba(0,0,0,0.62)] border-t border-white/55 dark:border-white/15 border-b border-black/15 dark:border-black/40" />
+                <div
+                  className="hidden md:flex items-start justify-between px-10 lg:px-14"
+                  aria-hidden="true"
+                >
+                  <div className="w-4 h-3 rounded-b-md bg-gradient-to-b from-[#9c7e57] to-[#745a3a] dark:from-[#1b2f4d] dark:to-[#0d192b] shadow-md opacity-85" />
+                  <div className="w-4 h-3 rounded-b-md bg-gradient-to-b from-[#9c7e57] to-[#745a3a] dark:from-[#1b2f4d] dark:to-[#0d192b] shadow-md opacity-85" />
+                </div>
               </div>
             </div>
           )}

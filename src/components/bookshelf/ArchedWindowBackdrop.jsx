@@ -42,11 +42,25 @@ const ArchedWindowBackdrop = memo(function ArchedWindowBackdrop({ isDarkMode }) 
             <stop
               offset="0%"
               stopColor={isDarkMode ? '#93c5fd' : '#fffdf5'}
-              stopOpacity={isDarkMode ? '0.12' : '0.32'}
+              stopOpacity={isDarkMode ? '0.16' : '0.38'}
             />
             <stop
               offset="100%"
               stopColor={isDarkMode ? '#93c5fd' : '#fffdf5'}
+              stopOpacity="0"
+            />
+          </linearGradient>
+
+          {/* Bóng hắt chiều sâu hốc cửa sổ */}
+          <linearGradient id="windowRecessShade" x1="0" y1="0" x2="0" y2="1">
+            <stop
+              offset="0%"
+              stopColor={isDarkMode ? '#040914' : '#5e4626'}
+              stopOpacity={isDarkMode ? '0.42' : '0.2'}
+            />
+            <stop
+              offset="28%"
+              stopColor={isDarkMode ? '#040914' : '#5e4626'}
               stopOpacity="0"
             />
           </linearGradient>
@@ -130,6 +144,9 @@ const ArchedWindowBackdrop = memo(function ArchedWindowBackdrop({ isDarkMode }) 
           {/* Tia nắng / Ánh trăng xiên nhẹ trên mặt kính */}
           <polygon points="75,25 136,25 287,312 220,312" fill="url(#sunBeam)" />
           <polygon points="164,25 195,25 320,248 286,248" fill="url(#sunBeam)" />
+
+          {/* Bóng hắt đỉnh vòm tạo cảm giác cửa sổ thụt sâu vào tường */}
+          <rect x="60" y="20" width="260" height="120" fill="url(#windowRecessShade)" />
         </g>
 
         {/* Thanh chia đố cửa sổ (Sash bars) */}

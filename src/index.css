@@ -31,14 +31,18 @@
 
 .reading-room-wall {
   background:
-    radial-gradient(ellipse at 28% 44%, #fff4df 0%, transparent 62%),
+    radial-gradient(rgba(120, 92, 56, 0.045) 1px, transparent 0),
+    radial-gradient(ellipse at 28% 44%, #fff5e3 0%, transparent 62%),
     linear-gradient(180deg, #fcf1e0 0%, #f5e8d1 61%, #fff3e0 100%);
+  background-size: 16px 16px, auto, auto;
 }
 
 .reading-room-wall-night {
   background:
+    radial-gradient(rgba(217, 239, 104, 0.03) 1px, transparent 0),
     radial-gradient(ellipse at 31% 46%, #20334e 0%, transparent 59%),
     linear-gradient(180deg, #101a2c 0%, #122135 62%, #122d37 100%);
+  background-size: 18px 18px, auto, auto;
 }
 
 .reading-room-panel {
@@ -129,14 +133,142 @@
 /* Bề mặt Card chuẩn theo giao diện Light / Dark */
 .surface-card {
   background-color: #faf6ee;
-  border: 1px solid rgba(120, 92, 56, 0.13);
-  box-shadow: 0 10px 30px -14px rgba(85, 60, 30, 0.12);
+  border: 1px solid rgba(120, 92, 56, 0.14);
+  box-shadow: 0 10px 30px -14px rgba(85, 60, 30, 0.14);
 }
 
 .dark .surface-card {
   background-color: #132034;
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.45);
+}
+
+/* Thẻ sổ biên tập nổi rõ trên tường phòng đọc */
+.folio-card {
+  background-color: #faf6ee;
+  border: 1px solid rgba(120, 92, 56, 0.2);
+  box-shadow:
+    0 18px 38px -18px rgba(72, 48, 22, 0.22),
+    0 2px 6px -2px rgba(72, 48, 22, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.dark .folio-card {
+  background-color: #132034;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 22px 44px -18px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Khung Side Sheet / Bottom Sheet & ô nhập liệu đồng bộ phòng đọc */
+.sheet-panel {
+  background-color: #faf6ee;
+  color: #231b15;
+  border-color: rgba(120, 92, 56, 0.22);
+  box-shadow:
+    -18px 0 46px -16px rgba(35, 22, 10, 0.35),
+    0 -14px 38px -14px rgba(35, 22, 10, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.dark .sheet-panel {
+  background-color: #132034;
+  color: #f1f5f9;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    -20px 0 52px -14px rgba(0, 0, 0, 0.65),
+    0 -16px 40px -12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.sheet-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #4f4033;
+}
+
+.dark .sheet-label {
+  color: #cbd5e1;
+}
+
+.sheet-input {
+  width: 100%;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(120, 92, 56, 0.24);
+  background-color: #f3ecdf;
+  color: #231b15;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.sheet-input::placeholder {
+  color: #8b7b6c;
+}
+
+.sheet-input:focus {
+  background-color: #fffcf6;
+  border-color: #b94a24;
+  box-shadow: 0 0 0 3px rgba(185, 74, 36, 0.16);
+}
+
+.dark .sheet-input {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: #0e192b;
+  color: #f1f5f9;
+}
+
+.dark .sheet-input::placeholder {
+  color: #7c90ad;
+}
+
+.dark .sheet-input:focus {
+  background-color: #0b1526;
+  border-color: #d9ef68;
+  box-shadow: 0 0 0 3px rgba(217, 239, 104, 0.18);
+}
+
+.sheet-divider {
+  border-color: rgba(120, 92, 56, 0.16);
+}
+
+.dark .sheet-divider {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes sheet-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheet-slide-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 768px) {
+  .animate-sheet-in {
+    animation: sheet-slide-right 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 /* Pill / Nút phụ bên trong Card */
@@ -210,7 +342,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-book-pop,
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-sheet-in {
     animation: none !important;
   }
 }
