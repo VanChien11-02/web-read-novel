@@ -60,9 +60,10 @@
 - Đã cài đặt [Node.js](https://nodejs.org/) 20.19 trở lên trong nhánh 20.x, hoặc từ 22.12 trở lên, theo yêu cầu của Vite 8.
 
 ### 2. Cài đặt các thư viện phụ thuộc
-Mở terminal tại thư mục gốc của dự án (`web_read_novel`):
+Mở terminal tại thư mục `frontend/`. Nếu đang ở thư mục gốc của dự án:
 ```bash
-npm install
+cd frontend
+npm ci
 ```
 
 ### 3. Khởi chạy Development Server
@@ -96,18 +97,13 @@ npm run preview
 
 ---
 
-## 📂 Cấu Trúc Dự Án & Tài Liệu Dành Cho Backend
+## 📂 Cấu Trúc Frontend
 
-Toàn bộ tài liệu đặc tả luồng hoạt động, cấu trúc database và RESTful API cho đội ngũ Backend được lưu trữ đầy đủ trong thư mục `docs/`:
+Xem [README tổng quan](../README.md) để chạy backend và [tài liệu dự án](../docs/) để tra cứu kiến trúc, dữ liệu và luồng tương tác.
 
 ```text
-web_read_novel/
-├── docs/                                  # TÀI LIỆU CHI TIẾT DÀNH CHO BACKEND
-│   ├── ARCHITECTURE_AND_FLOW.md           # Sơ đồ kiến trúc, luồng Audiobook & Resume Playback
-│   ├── API_AND_DATA_MODELS.md             # Thiết kế DB Schema (books, book_chapters, feedbacks) & API
-│   ├── FORMS_AND_INTERACTIONS.md          # Chi tiết các Form, Playlist Dropdown, nút bấm & tương tác
-│   └── AUTH_SESSION_AND_SYNC.md           # Đặc tả Session/Cookie, Login/Register, OTP & Sync tiến trình nghe
-│
+frontend/
+├── public/                                # Favicon và biểu tượng tĩnh
 ├── src/
 │   ├── assets/                            # Họa tiết và vector minh họa
 │   ├── components/
@@ -128,7 +124,8 @@ web_read_novel/
 │   │   └── useAmbientAudio.js             # Quản lý Nhạc nền Web Audio (Repeat/Shuffle/Tuần tự, Volume)
 │   ├── App.jsx                            # Bố cục giao diện trang chủ
 │   └── index.css                          # CSS hiệu ứng 3D gáy sách & xoay chữ dọc
-└── package.json
+├── index.html                             # Điểm vào của Vite
+└── package.json                           # Thư viện và lệnh npm
 ```
 
 ---
