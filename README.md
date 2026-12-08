@@ -17,7 +17,8 @@
    - Bố trí trực tiếp dưới tên truyện và năm xuất bản.
    - **Thanh tiến trình kéo tua**: Hiển thị thời gian thực và tổng thời lượng chương (`00:xx / 14:25`).
    - **Cụm nút điều khiển**: Phát/Tạm dừng, **Lùi 15 giây (`-15s`)**, **Tiến 15 giây (`+15s`)**, Chuyển chương trước/sau (`|◀`, `▶|`).
-   - **Danh sách chọn chương**: Dropdown chọn nhanh từng chương kèm thời lượng chi tiết.
+   - Nút **Danh sách chương** mở menu cuộn ngay phía trên nút. Menu hiển thị số thứ tự, tên, thời lượng và đánh dấu chương hiện tại. Chọn một chương để chuyển sang chương đó và đóng menu.
+   - Trên điện thoại, thẻ phát dùng khoảng cách và lề nhỏ hơn, với các nút nghe và thanh tiến trình ngay trong thẻ.
    - **Tùy chọn nâng cao**: Tốc độ đọc (`0.75x`, `1x`, `1.25x`, `1.5x`, `2x`), Âm lượng & Tắt tiếng, **Hẹn giờ tắt (Sleep Timer: 15, 30, 45, 60 phút)**, Tự động phát chương tiếp theo (**Auto Next**).
    - **Lưu vị trí nghe lần cuối (Resume Playback)**: Tự động ghi nhớ chương và giây đang nghe dở của từng cuốn sách vào `localStorage`.
    - **Trạng thái thu gọn (Mini Audio Bar)**: Khi thu gọn player, xuất hiện thanh mini audio bar đính cố định ở cạnh dưới màn hình giúp người dùng thoải mái tìm kiếm hay đọc truyện khác mà không bị gián đoạn.
@@ -31,9 +32,10 @@
 4. **Nhạc nền thư giãn độc lập (Ambient Music Player)**:
    - Phân cấp rõ ràng là chức năng phụ, không bị nhầm lẫn nút Play với giọng đọc audio.
    - Tích hợp bộ tổng hợp âm thanh **Web Audio API** (Piano, Acoustic, Hộp nhạc du dương không cần file MP3 tĩnh).
-   - **Menu chọn bài hát (Playlist Selector)**: Dropdown mở danh sách 10 bản nhạc nền thư giãn để lựa chọn linh hoạt.
+   - Nút danh sách nhạc nền, có số thứ tự bài hiện tại trên tổng số bài, mở menu chọn nhạc ngay phía trên thẻ phát.
    - **Chế độ phát linh hoạt**: Hỗ trợ **Chạy lại bài hiện tại (`Repeat1`)**, **Chuyển bài ngẫu nhiên (`Shuffle`)**, hoặc **Tuần tự** (mặc định khi không chọn cả 2).
    - **Thanh điều chỉnh âm lượng & Tắt tiếng** độc lập với giọng đọc Audiobook.
+   - Trên điện thoại, cụm phát, chuyển bài và chỉnh âm lượng nằm cùng một hàng ở độ rộng 320 px và 390 px.
 
 5. **Hệ thống Góp ý & Phản hồi (`FeedbackModal`)**:
    - Nút `Góp ý` trên thanh công cụ đáy.
@@ -55,7 +57,7 @@
 ## 🚀 Hướng Dẫn Cài Đặt & Chạy Local
 
 ### 1. Yêu cầu hệ thống
-- Đã cài đặt [Node.js](https://nodejs.org/) (phiên bản 18+ hoặc 20+).
+- Đã cài đặt [Node.js](https://nodejs.org/) 20.19 trở lên trong nhánh 20.x, hoặc từ 22.12 trở lên, theo yêu cầu của Vite 8.
 
 ### 2. Cài đặt các thư viện phụ thuộc
 Mở terminal tại thư mục gốc của dự án (`web_read_novel`):
@@ -69,6 +71,8 @@ npm run dev
 ```
 Sau khi lệnh chạy thành công, mở trình duyệt và truy cập:
 👉 **`http://localhost:5173/`**
+
+Nếu Windows báo `EPERM` khi Vite xóa file trong `node_modules\.vite`, hãy dừng các phiên Vite của dự án rồi chạy `npm run dev -- --force`. Nếu cache cũ thiếu quyền xóa, hãy dùng tài khoản có quyền đổi tên thư mục `node_modules\.vite` thành một tên dự phòng chưa tồn tại. Sau đó chạy lại `npm run dev` bằng tài khoản dùng để phát triển để Vite tạo cache mới.
 
 ### 4. Đóng gói cho Production
 ```bash
@@ -88,7 +92,7 @@ npm run preview
 | `←` (Mũi tên Trái) | Chuyển sang cuốn sách liền trước trên kệ |
 | `→` (Mũi tên Phải) | Chuyển sang cuốn sách kế tiếp trên kệ |
 | `Enter` | Mở màn hình đọc thử chi tiết của cuốn sách đang mở ở giữa |
-| `Escape` | Đóng nhanh màn hình đọc hoặc các Modal đang mở |
+| `Escape` | Đóng màn hình đọc hoặc cửa sổ đang mở. Đóng menu chương hoặc nhạc nền khi tiêu điểm ở trong nút mở hoặc menu tương ứng. |
 
 ---
 
@@ -110,7 +114,7 @@ web_read_novel/
 │   │   ├── background/                    # Nền bầu trời, bụi nắng bokeh & chân cỏ nghệ thuật
 │   │   ├── bookshelf/                     # Kệ sách 3D, gáy sách trụ tròn & bìa sách trung tâm
 │   │   ├── book-details/                  # Tiêu đề sách lớn, năm xuất bản & mũi tên điều hướng
-│   │   ├── audiobook/                     # Trình phát Audiobook Player chính & MiniAudioBar thu gọn
+│   │   ├── audiobook/                     # AudiobookPlayer, menu ChapterList và MiniAudioBar thu gọn
 │   │   ├── controls/                      # Thanh điều khiển kính mờ (Tìm kiếm, Góp ý, Dark Mode, Nhạc nền)
 │   │   ├── header/                        # Header tiêu đề nhà văn & Nút ủng hộ web
 │   │   ├── modals/                        # Màn hình đọc thử 2 cột, Form Góp ý & Modal Ủng hộ

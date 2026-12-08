@@ -1,17 +1,13 @@
-import React from 'react';
-import { Heart } from 'lucide-react';
+import React, { memo } from 'react';
 
-export default function DonateButton({ onOpenDonate }) {
+export default memo(function DonateButton({ onOpenDonate }) {
   return (
     <button
+      type="button"
       onClick={onOpenDonate}
-      className="group relative inline-flex items-center gap-2 px-3.5 py-1.5 md:px-4 md:py-2 rounded-full glass-panel text-xs md:text-sm font-semibold tracking-wide transition-all duration-300 hover:scale-105 active:scale-95 shadow-glow-pill hover:shadow-yellow-300/60 border border-amber-300/70 text-stone-800 dark:text-stone-100"
+      className="min-h-11 lg:min-h-0 px-3 py-2 rounded-full border border-[#d6c9b3] dark:border-white/10 lg:border-transparent lg:dark:border-transparent text-xs font-semibold tracking-wide text-[#5e4e40] hover:text-[#231b15] dark:text-[#b7c7de] dark:hover:text-white transition-colors"
     >
-      {/* Icon trái tim với hiệu ứng đập nhẹ */}
-      <span className="relative flex h-3.5 w-3.5 md:h-4 md:w-4 items-center justify-center">
-        <Heart className="w-3.5 h-3.5 md:w-4 md:h-4 text-rose-500 fill-rose-500 group-hover:scale-125 transition-transform" />
-      </span>
-      <span>ỦNG HỘ WEB PHÁT TRIỂN</span>
+      Ủng hộ
     </button>
   );
-}
+});

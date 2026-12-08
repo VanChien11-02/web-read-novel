@@ -33,11 +33,9 @@ export default function useBookshelf() {
   // Lọc sách theo danh mục và tìm kiếm thời gian thực
   const filteredBooks = useMemo(() => {
     return allBooks.filter((book) => {
-      // Lọc danh mục
       const matchCategory =
         activeCategory === 'all' ? true : book.category === activeCategory;
 
-      // Lọc tìm kiếm theo tên sách hoặc tên tác giả
       const query = searchQuery.trim().toLowerCase();
       const matchSearch =
         !query ||
@@ -48,7 +46,14 @@ export default function useBookshelf() {
     });
   }, [allBooks, activeCategory, searchQuery]);
 
-  // Đảm bảo selectedBook luôn thuộc danh sách filteredBooks
+  // Cuốn sách đang hiển thị trong danh sách đã lọc (null nếu danh sách rỗng)
+  const activeBook = useMemo(() => {
+    if (filteredBooks.length === 0) return null;
+    const found = filteredBooks.find((b) => b.id === selectedBook?.id);
+    return found || filteredBooks[0];
+  }, [filteredBooks, selectedBook]);
+
+  // Đồng bộ selectedBook khi filteredBooks thay đổi
   useEffect(() => {
     if (filteredBooks.length > 0) {
       const exists = filteredBooks.some((b) => b.id === selectedBook?.id);
@@ -58,25 +63,22 @@ export default function useBookshelf() {
     }
   }, [filteredBooks, selectedBook]);
 
-  // Điều hướng chuyển sách sang trái (cuốn trước)
   const selectPrevBook = useCallback(() => {
     if (filteredBooks.length <= 1) return;
-    const currentIndex = filteredBooks.findIndex((b) => b.id === selectedBook?.id);
+    const currentIndex = filteredBooks.findIndex((b) => b.id === activeBook?.id);
     const prevIndex =
       currentIndex > 0 ? currentIndex - 1 : filteredBooks.length - 1;
     setSelectedBook(filteredBooks[prevIndex]);
-  }, [filteredBooks, selectedBook]);
+  }, [filteredBooks, activeBook]);
 
-  // Điều hướng chuyển sách sang phải (cuốn sau)
   const selectNextBook = useCallback(() => {
     if (filteredBooks.length <= 1) return;
-    const currentIndex = filteredBooks.findIndex((b) => b.id === selectedBook?.id);
+    const currentIndex = filteredBooks.findIndex((b) => b.id === activeBook?.id);
     const nextIndex =
       currentIndex < filteredBooks.length - 1 ? currentIndex + 1 : 0;
     setSelectedBook(filteredBooks[nextIndex]);
-  }, [filteredBooks, selectedBook]);
+  }, [filteredBooks, activeBook]);
 
-  // Thêm sách mới
   const addNewBook = useCallback((newBook) => {
     setUserBooks((prev) => {
       const updated = [newBook, ...prev];
@@ -88,7 +90,6 @@ export default function useBookshelf() {
       return updated;
     });
 
-    // Chuyển sang tab Sách của bạn và chọn cuốn mới thêm
     setActiveCategory('sach-cua-ban');
     setSelectedBook(newBook);
   }, []);
@@ -96,7 +97,7 @@ export default function useBookshelf() {
   return {
     allBooks,
     filteredBooks,
-    selectedBook,
+    selectedBook: activeBook,
     activeCategory,
     searchQuery,
     setSelectedBook,

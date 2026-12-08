@@ -1,222 +1,220 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { MOCK_PLAYLIST } from '../data/mockPlaylist';
 
-// Số lượt lặp chuỗi nốt cho mỗi bài trước khi tự động chuyển bài theo chế độ phát
-const NOTES_PER_TRACK_CYCLE = 28; // ~50 giây cho một vòng giai điệu hoàn chỉnh
+const NOTES_PER_TRACK = 28;
+const NOTE_INTERVAL_SECONDS = 1.8;
+const NOTE_DURATION_SECONDS = 1.6;
+const ATTACK_SECONDS = 0.08;
+const TRACK_DURATION_SECONDS = NOTES_PER_TRACK * NOTE_INTERVAL_SECONDS;
 
-/**
- * Hook điều khiển trình phát nhạc nền thư giãn (Ambient Sound) với Web Audio API.
- * Hỗ trợ:
- * - 3 chế độ phát: Tuần tự ('sequential'), Lặp lại bài hiện tại ('repeat'), Ngẫu nhiên ('shuffle')
- * - Thanh điều chỉnh âm lượng mượt mà (Master GainNode) & Tắt tiếng (Mute)
- * - Chọn bài trực tiếp từ danh sách (Playlist)
- */
+function createTrackBuffer(ctx, notes) {
+  const sampleRate = 12000;
+  const intervalSamples = sampleRate * NOTE_INTERVAL_SECONDS;
+  const noteSamples = sampleRate * NOTE_DURATION_SECONDS;
+  const buffer = ctx.createBuffer(1, NOTES_PER_TRACK * intervalSamples, sampleRate);
+  const waveform = buffer.getChannelData(0);
+
+  for (let i = 0; i < NOTES_PER_TRACK; i += 1) {
+    const noteIndex = i % notes.length;
+    const start = i * intervalSamples;
+    if (i !== noteIndex) {
+      const previous = noteIndex * intervalSamples;
+      waveform.copyWithin(start, previous, previous + intervalSamples);
+      continue;
+    }
+
+    const radiansPerSample = 2 * Math.PI * notes[noteIndex] / sampleRate;
+    for (let sample = 0; sample < noteSamples; sample += 1) {
+      const time = sample / sampleRate;
+      const gain = time < ATTACK_SECONDS
+        ? 0.001 * Math.pow(0.12 / 0.001, time / ATTACK_SECONDS)
+        : 0.12 * Math.pow(0.0001 / 0.12, (time - ATTACK_SECONDS) / (NOTE_DURATION_SECONDS - ATTACK_SECONDS));
+      waveform[start + sample] = Math.sin(sample * radiansPerSample) * gain;
+    }
+  }
+
+  return buffer;
+}
+
+function adjacentTrack(index, direction, mode) {
+  const total = MOCK_PLAYLIST.length;
+  const offset = mode === 'shuffle' && total > 1
+    ? 1 + Math.floor(Math.random() * (total - 1))
+    : direction;
+  return (index + offset + total) % total;
+}
+
+function stopSource(audio) {
+  if (!audio.source) return;
+  audio.source.onended = null;
+  audio.source.stop();
+  audio.source.disconnect();
+  audio.source = null;
+}
+
+function playbackPosition(audio) {
+  if (!audio.source) return audio.position;
+  return Math.min(TRACK_DURATION_SECONDS, audio.ctx.currentTime - audio.startedAt + audio.position);
+}
+
 export default function useAmbientAudio() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSongIndex, setCurrentSongIndex] = useState(0);
-  // 'sequential' (mặc định - tuần tự) | 'repeat' (chạy lại bài hiện tại) | 'shuffle' (chuyển bài random khác)
+  const [currentTime, setCurrentTime] = useState(0);
+  const [playbackError, setPlaybackError] = useState(false);
   const [playMode, setPlayMode] = useState('sequential');
   const [volume, setVolume] = useState(0.65);
   const [isMuted, setIsMuted] = useState(false);
 
-  const audioCtxRef = useRef(null);
-  const masterGainRef = useRef(null);
-  const intervalRef = useRef(null);
-  const noteIndexRef = useRef(0);
-  const playedNotesCountRef = useRef(0);
+  const audioRef = useRef({ ctx: null, source: null, songIndex: 0, position: 0, bufferIndex: null });
   const playModeRef = useRef(playMode);
-  const volumeRef = useRef(volume);
-  const isMutedRef = useRef(isMuted);
+  const gainValueRef = useRef(volume);
 
-  // Đồng bộ refs để thay đổi chế độ / âm lượng không làm gián đoạn vòng lặp âm thanh
   useEffect(() => {
     playModeRef.current = playMode;
   }, [playMode]);
 
   useEffect(() => {
-    volumeRef.current = volume;
-    isMutedRef.current = isMuted;
-    if (masterGainRef.current && audioCtxRef.current) {
-      const targetGain = isMuted ? 0 : volume;
-      masterGainRef.current.gain.setTargetAtTime(
-        targetGain,
-        audioCtxRef.current.currentTime,
-        0.04
-      );
-    }
+    const audio = audioRef.current;
+    gainValueRef.current = isMuted ? 0 : volume;
+    audio.gain?.gain.setTargetAtTime(gainValueRef.current, audio.ctx.currentTime, 0.04);
   }, [volume, isMuted]);
 
-  const currentSong = MOCK_PLAYLIST[currentSongIndex];
-
-  // Chọn chỉ mục bài ngẫu nhiên khác bài hiện tại
-  const getRandomDifferentIndex = useCallback((excludeIndex) => {
-    const total = MOCK_PLAYLIST.length;
-    if (total <= 1) return 0;
-    let nextIdx = excludeIndex;
-    while (nextIdx === excludeIndex) {
-      nextIdx = Math.floor(Math.random() * total);
-    }
-    return nextIdx;
-  }, []);
-
-  // Khởi tạo AudioContext & Master GainNode
-  const ensureAudioGraph = useCallback(() => {
-    if (!audioCtxRef.current) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const masterGain = ctx.createGain();
-        masterGain.gain.setValueAtTime(
-          isMutedRef.current ? 0 : volumeRef.current,
-          ctx.currentTime
-        );
-        masterGain.connect(ctx.destination);
-        audioCtxRef.current = ctx;
-        masterGainRef.current = masterGain;
-      }
-    }
-    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
-      audioCtxRef.current.resume();
-    }
-    return { ctx: audioCtxRef.current, masterGain: masterGainRef.current };
-  }, []);
-
-  // Hàm phát một nốt nhạc piano/chime êm ái đi qua Master GainNode
-  const playAmbientNote = useCallback(
-    (freq, duration = 1.6) => {
-      try {
-        const { ctx, masterGain } = ensureAudioGraph();
-        if (!ctx || !masterGain) return;
-
-        const osc = ctx.createOscillator();
-        const noteGain = ctx.createGain();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-
-        noteGain.gain.setValueAtTime(0.001, ctx.currentTime);
-        noteGain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.08);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-
-        osc.connect(noteGain);
-        noteGain.connect(masterGain);
-
-        osc.start();
-        osc.stop(ctx.currentTime + duration);
-      } catch {
-        // Bỏ qua lỗi audio context nếu trình duyệt hạn chế
-      }
-    },
-    [ensureAudioGraph]
-  );
-
-  // Vòng lặp giai điệu & tự động chuyển bài khi hết vòng theo playMode
   useEffect(() => {
-    if (isPlaying) {
-      const notes = currentSong.notes || [261.63, 329.63, 392.0, 523.25];
-      noteIndexRef.current = 0;
-      playedNotesCountRef.current = 1;
+    const audio = audioRef.current;
+    return () => {
+      stopSource(audio);
+      audio.ctx?.close();
+    };
+  }, []);
 
-      playAmbientNote(notes[0]);
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const timer = setInterval(() => setCurrentTime(playbackPosition(audioRef.current)), 150);
+    return () => clearInterval(timer);
+  }, [isPlaying]);
 
-      intervalRef.current = setInterval(() => {
-        if (playedNotesCountRef.current >= NOTES_PER_TRACK_CYCLE) {
-          const mode = playModeRef.current;
-          if (mode === 'repeat') {
-            // Chạy lại bài hiện tại từ đầu
-            noteIndexRef.current = 0;
-            playedNotesCountRef.current = 1;
-            playAmbientNote(notes[0]);
-            return;
-          } else if (mode === 'shuffle') {
-            // Tự động chuyển sang bài random khác
-            setCurrentSongIndex((prev) => getRandomDifferentIndex(prev));
-            return;
-          } else {
-            // Tuần tự: chuyển bài kế tiếp
-            setCurrentSongIndex((prev) => (prev + 1) % MOCK_PLAYLIST.length);
-            return;
-          }
+  const startPlayback = useCallback(function play() {
+    const audio = audioRef.current;
+    const reportError = () => {
+      stopSource(audio);
+      setIsPlaying(false);
+      setPlaybackError(true);
+    };
+
+    try {
+      if (!audio.ctx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) {
+          reportError();
+          return;
         }
 
-        noteIndexRef.current = (noteIndexRef.current + 1) % notes.length;
-        playedNotesCountRef.current += 1;
-        playAmbientNote(notes[noteIndexRef.current]);
-      }, 1800);
+        const ctx = new AudioContext();
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(gainValueRef.current, ctx.currentTime);
+        gain.connect(ctx.destination);
+        audio.ctx = ctx;
+        audio.gain = gain;
+      }
+
+      if (audio.bufferIndex !== audio.songIndex) {
+        audio.buffer = createTrackBuffer(audio.ctx, MOCK_PLAYLIST[audio.songIndex].notes);
+        audio.bufferIndex = audio.songIndex;
+      }
+
+      const source = audio.ctx.createBufferSource();
+      source.buffer = audio.buffer;
+      source.connect(audio.gain);
+      source.onended = () => {
+        if (audio.source !== source) return;
+        source.disconnect();
+        audio.source = null;
+        if (playModeRef.current !== 'repeat') {
+          audio.songIndex = adjacentTrack(audio.songIndex, 1, playModeRef.current);
+          setCurrentSongIndex(audio.songIndex);
+        }
+        audio.position = 0;
+        setCurrentTime(0);
+        play();
+      };
+
+      audio.startedAt = audio.ctx.currentTime;
+      source.start(audio.startedAt, audio.position);
+      audio.source = source;
+      if (audio.ctx.state !== 'running') {
+        audio.ctx.resume().catch(() => {
+          if (audio.source === source) reportError();
+        });
+      }
+      setPlaybackError(false);
+      setIsPlaying(true);
+    } catch {
+      reportError();
+    }
+  }, []);
+
+  const seek = (seconds) => {
+    if (!Number.isFinite(seconds)) return;
+    const audio = audioRef.current;
+    const wasPlaying = Boolean(audio.source);
+    stopSource(audio);
+    audio.position = Math.max(0, Math.min(TRACK_DURATION_SECONDS, seconds));
+    setCurrentTime(audio.position);
+    if (wasPlaying) startPlayback();
+  };
+
+  const togglePlay = () => {
+    const audio = audioRef.current;
+    if (audio.source) {
+      audio.position = playbackPosition(audio);
+      stopSource(audio);
+      setCurrentTime(audio.position);
+      setIsPlaying(false);
     } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
+      if (audio.position >= TRACK_DURATION_SECONDS) seek(0);
+      startPlayback();
     }
+  };
 
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, [isPlaying, currentSongIndex, currentSong, playAmbientNote, getRandomDifferentIndex]);
+  const selectSong = (index) => {
+    const audio = audioRef.current;
+    if (!MOCK_PLAYLIST[index] || index === audio.songIndex) return;
+    audio.songIndex = index;
+    setCurrentSongIndex(index);
+    seek(0);
+  };
 
-  const togglePlay = useCallback(() => {
-    setIsPlaying((prev) => !prev);
-  }, []);
+  const nextSong = () => selectSong(adjacentTrack(audioRef.current.songIndex, 1, playModeRef.current));
+  const prevSong = () => selectSong(adjacentTrack(audioRef.current.songIndex, -1, playModeRef.current));
 
-  const nextSong = useCallback(() => {
-    setCurrentSongIndex((prev) =>
-      playModeRef.current === 'shuffle'
-        ? getRandomDifferentIndex(prev)
-        : (prev + 1) % MOCK_PLAYLIST.length
-    );
-  }, [getRandomDifferentIndex]);
+  const toggleRepeat = () => setPlayMode((prev) => prev === 'repeat' ? 'sequential' : 'repeat');
+  const toggleShuffle = () => setPlayMode((prev) => prev === 'shuffle' ? 'sequential' : 'shuffle');
 
-  const prevSong = useCallback(() => {
-    setCurrentSongIndex((prev) =>
-      playModeRef.current === 'shuffle'
-        ? getRandomDifferentIndex(prev)
-        : (prev - 1 + MOCK_PLAYLIST.length) % MOCK_PLAYLIST.length
-    );
-  }, [getRandomDifferentIndex]);
-
-  const selectSong = useCallback((index) => {
-    if (index >= 0 && index < MOCK_PLAYLIST.length) {
-      setCurrentSongIndex(index);
-    }
-  }, []);
-
-  // Bật/tắt lặp lại bài hiện tại (nếu bật thì tự tắt shuffle)
-  const toggleRepeat = useCallback(() => {
-    setPlayMode((prev) => (prev === 'repeat' ? 'sequential' : 'repeat'));
-  }, []);
-
-  // Bật/tắt phát ngẫu nhiên (nếu bật thì tự tắt repeat)
-  const toggleShuffle = useCallback(() => {
-    setPlayMode((prev) => (prev === 'shuffle' ? 'sequential' : 'shuffle'));
-  }, []);
-
-  const changeVolume = useCallback((newVol) => {
+  const changeVolume = (newVol) => {
     const clamped = Math.max(0, Math.min(1, newVol));
     setVolume(clamped);
-    if (clamped > 0) {
-      setIsMuted(false);
-    }
-  }, []);
+    if (clamped > 0) setIsMuted(false);
+  };
 
-  const toggleMute = useCallback(() => {
-    setIsMuted((prev) => !prev);
-  }, []);
+  const toggleMute = () => setIsMuted((prev) => !prev);
 
   return {
     isPlaying,
+    currentTime,
+    durationSeconds: TRACK_DURATION_SECONDS,
+    playbackError,
     playlist: MOCK_PLAYLIST,
-    currentSong,
+    currentSong: MOCK_PLAYLIST[currentSongIndex],
     currentSongIndex,
     totalSongs: MOCK_PLAYLIST.length,
-    playMode, // 'sequential' | 'repeat' | 'shuffle'
+    playMode,
     isRepeat: playMode === 'repeat',
     isShuffle: playMode === 'shuffle',
     volume,
     isMuted,
     togglePlay,
+    seek,
     nextSong,
     prevSong,
     selectSong,

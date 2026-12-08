@@ -38,9 +38,7 @@ export default function useAudiobook(selectedBook) {
   const [autoNext, setAutoNext] = useState(true);
   const [isExpanded, setIsExpanded] = useState(true);
 
-  const timerRef = useRef(null);
   const sleepTimerRef = useRef(null);
-  const speechRef = useRef(null);
 
   // ================= 1. KHÔI PHỤC VỊ TRÍ NGHE LẦN CUỐI (RESUME PLAYBACK) =================
   useEffect(() => {
@@ -82,38 +80,34 @@ export default function useAudiobook(selectedBook) {
 
   // ================= 2. VÒNG LẶP TIẾN TRÌNH AUDIO KHI ĐANG PHÁT =================
   useEffect(() => {
-    if (isPlaying) {
-      timerRef.current = setInterval(() => {
-        setCurrentTime((prev) => {
-          const nextTime = prev + 1 * playbackRate;
-          const maxDuration = currentChapter.durationSeconds || 600;
+    if (!isPlaying) return;
 
-          if (nextTime >= maxDuration) {
-            // Đã hết chương
-            if (autoNext && currentChapterIndex < chapters.length - 1) {
-              setCurrentChapterIndex((c) => c + 1);
-              return 0;
-            } else {
-              setIsPlaying(false);
-              return maxDuration;
-            }
-          }
+    const timer = setTimeout(() => {
+      const nextTime = currentTime + playbackRate;
+      const maxDuration = currentChapter.durationSeconds || 600;
 
-          // Lưu tiến trình mỗi 5 giây
-          if (Math.floor(nextTime) % 5 === 0) {
-            saveProgress(currentChapterIndex, nextTime);
-          }
-          return nextTime;
-        });
-      }, 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
+      if (nextTime >= maxDuration) {
+        if (autoNext && currentChapterIndex < chapters.length - 1) {
+          const nextIndex = currentChapterIndex + 1;
+          setCurrentChapterIndex(nextIndex);
+          setCurrentTime(0);
+          saveProgress(nextIndex, 0);
+        } else {
+          setIsPlaying(false);
+          setCurrentTime(maxDuration);
+          saveProgress(currentChapterIndex, maxDuration);
+        }
+        return;
+      }
 
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isPlaying, playbackRate, currentChapter.durationSeconds, autoNext, currentChapterIndex, chapters.length, saveProgress]);
+      setCurrentTime(nextTime);
+      if (Math.floor(nextTime) % 5 === 0) {
+        saveProgress(currentChapterIndex, nextTime);
+      }
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [isPlaying, currentTime, playbackRate, currentChapter.durationSeconds, autoNext, currentChapterIndex, chapters.length, saveProgress]);
 
   // ================= 3. ĐỒNG HỒ HẸN GIỜ TẮT (SLEEP TIMER) =================
   useEffect(() => {

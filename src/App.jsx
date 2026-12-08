@@ -1,33 +1,31 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import AmbientAtmosphere from './components/background/AmbientAtmosphere';
-import GrassLayer from './components/background/GrassLayer';
 import Header from './components/header/Header';
 import CategoryTabs from './components/header/CategoryTabs';
-import Bookshelf from './components/bookshelf/Bookshelf';
-import BookTitleDisplay from './components/book-details/BookTitleDisplay';
-import GlassControls from './components/controls/GlassControls';
+import MainWorkspace from './components/MainWorkspace';
 import Footer from './components/footer/Footer';
-
-// Audiobook Container (Cô lập state audio khỏi App để tránh re-render kệ sách mỗi giây)
-import AudiobookContainer from './components/audiobook/AudiobookContainer';
 
 // Modals & Common
 import BookReaderModal from './components/modals/BookReaderModal';
 import FeedbackModal from './components/modals/FeedbackModal';
 import DonationModal from './components/modals/DonationModal';
 import AuthModal from './components/modals/AuthModal';
+import RequestBookModal from './components/modals/RequestBookModal';
 import Toast from './components/common/Toast';
 
-// Hooks
+// Hooks & Data Helpers
 import useBookshelf from './hooks/useBookshelf';
+import { CATEGORIES } from './data/mockBooks';
+import { countBooksByCategory } from './utils/bookshelfMeta';
 
 export default function App() {
-  // Dark mode state
+  // Dark mode state (Mặc định Dark mode hoặc theo lựa chọn đã lưu)
   const [isDarkMode, setIsDarkMode] = useState(() => {
     try {
-      return localStorage.getItem('retro_bookshelf_dark_mode') === 'true';
+      const saved = localStorage.getItem('retro_bookshelf_dark_mode');
+      return saved === null ? true : saved === 'true';
     } catch {
-      return false;
+      return true;
     }
   });
 
@@ -41,8 +39,8 @@ export default function App() {
     }
   }, [isDarkMode]);
 
-  // Bookshelf logic
   const {
+    allBooks,
     filteredBooks,
     selectedBook,
     activeCategory,
@@ -52,14 +50,21 @@ export default function App() {
     setSearchQuery,
     selectPrevBook,
     selectNextBook,
+    addNewBook,
   } = useBookshelf();
 
-  // Modal states
+  const categoryCounts = useMemo(
+    () => countBooksByCategory(allBooks, CATEGORIES),
+    [allBooks]
+  );
+
+  // Modal & Sheet states
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState('login');
+  const [isRequestBookModalOpen, setIsRequestBookModalOpen] = useState(false);
 
   // Toast state
   const [toastMessage, setToastMessage] = useState('');
@@ -88,6 +93,8 @@ export default function App() {
   const handleCloseReader = useCallback(() => setIsReaderOpen(false), []);
   const handleOpenFeedback = useCallback(() => setIsFeedbackModalOpen(true), []);
   const handleCloseFeedback = useCallback(() => setIsFeedbackModalOpen(false), []);
+  const handleOpenRequestBook = useCallback(() => setIsRequestBookModalOpen(true), []);
+  const handleCloseRequestBook = useCallback(() => setIsRequestBookModalOpen(false), []);
   const handleCloseToast = useCallback(() => setIsToastVisible(false), []);
 
   const handleFeedbackSubmitted = useCallback(
@@ -104,7 +111,15 @@ export default function App() {
     [showToast]
   );
 
-  // Hỗ trợ phím bàn phím: Mũi tên trái/phải để chuyển sách, Enter để đọc thử
+  const handleBookSubmitted = useCallback(
+    (newBook) => {
+      addNewBook(newBook);
+      showToast(`Đã thêm "${newBook.title}" vào kệ Sách của bạn!`);
+    },
+    [addNewBook, showToast]
+  );
+
+  // Phím tắt bàn phím: Mũi tên trái/phải đổi sách, Enter mở đọc thử
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (
@@ -112,8 +127,9 @@ export default function App() {
         isFeedbackModalOpen ||
         isDonateModalOpen ||
         isAuthModalOpen ||
-        e.target.tagName === 'INPUT' ||
-        e.target.tagName === 'TEXTAREA'
+        isRequestBookModalOpen ||
+        e.defaultPrevented ||
+        e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')
       ) {
         return;
       }
@@ -124,7 +140,7 @@ export default function App() {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         selectNextBook();
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && !e.target.closest?.('button, a, summary')) {
         e.preventDefault();
         if (selectedBook) {
           setIsReaderOpen(true);
@@ -139,73 +155,54 @@ export default function App() {
     isFeedbackModalOpen,
     isDonateModalOpen,
     isAuthModalOpen,
+    isRequestBookModalOpen,
     selectPrevBook,
     selectNextBook,
     selectedBook,
   ]);
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between overflow-x-hidden font-sans text-stone-800 dark:text-stone-100 transition-colors duration-500 select-none pb-14 md:pb-12">
-      {/* 1. Nền mờ hoài niệm tối ưu GPU (radial-gradient thuần) */}
+    <div className="relative min-h-screen flex flex-col justify-between overflow-x-hidden font-sans text-[#231b15] dark:text-[#f1f5f9] transition-colors duration-500 select-none">
+      {/* 1. Nền màu tối ưu GPU */}
       <AmbientAtmosphere isDarkMode={isDarkMode} />
 
-      {/* 2. Lớp cỏ xanh ngắt nghệ thuật ở đáy màn hình */}
-      <GrassLayer isDarkMode={isDarkMode} />
-
-      {/* ================= KHỐI TRÊN (Header & Category Tabs) ================= */}
-      <div className="w-full flex flex-col items-center">
+      {/* 2. Header & Thanh danh mục */}
+      <div>
         <Header
-          onOpenDonate={handleOpenDonate}
-          onOpenAuth={handleOpenAuth}
-          isDarkMode={isDarkMode}
-        />
-        <CategoryTabs
-          activeCategory={activeCategory}
-          onSelectCategory={setActiveCategory}
-          isDarkMode={isDarkMode}
-        />
-      </div>
-
-      {/* ================= KHỐI GIỮA (Kệ sách 3D + Audio Player + Controls) ================= */}
-      <main className="flex-1 flex flex-col justify-center items-center my-auto w-full z-10 py-1">
-        {/* Phần trên: Kệ sách 3D và bìa sách (hỗ trợ vuốt ngang trên Mobile) */}
-        <Bookshelf
-          books={filteredBooks}
-          selectedBook={selectedBook}
-          onSelectBook={setSelectedBook}
-          onOpenReader={handleOpenReader}
-          onPrev={selectPrevBook}
-          onNext={selectNextBook}
-        />
-
-        {/* 1. Tên truyện và năm xuất bản + Mũi tên điều hướng 2 bên */}
-        <BookTitleDisplay
-          selectedBook={selectedBook}
-          onPrev={selectPrevBook}
-          onNext={selectNextBook}
-          isDarkMode={isDarkMode}
-        />
-
-        {/* 2, 3, 4: Trình phát Audio Đọc Truyện (Độc lập, hỗ trợ mở rộng & thu gọn MiniAudioBar) */}
-        <AudiobookContainer
-          book={selectedBook}
-          isDarkMode={isDarkMode}
-        />
-
-        {/* 5: Thanh tìm kiếm, Góp ý, Hẹn giờ và Nhạc nền phụ */}
-        <GlassControls
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           isDarkMode={isDarkMode}
           onToggleDarkMode={handleToggleDarkMode}
-          onOpenFeedbackModal={handleOpenFeedback}
+          onOpenFeedback={handleOpenFeedback}
+          onOpenDonate={handleOpenDonate}
+          onOpenAuth={handleOpenAuth}
         />
-      </main>
+        <CategoryTabs
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
+          onOpenRequestBook={handleOpenRequestBook}
+          onOpenFeedback={handleOpenFeedback}
+          categoryCounts={categoryCounts}
+        />
+      </div>
 
-      {/* ================= KHỐI ĐÁY (Footer) ================= */}
-      <Footer isDarkMode={isDarkMode} />
+      {/* 3. Không gian Kệ sách 3D, Chi tiết sách, Audiobook & Nhạc nền */}
+      <MainWorkspace
+        books={filteredBooks}
+        selectedBook={selectedBook}
+        onSelectBook={setSelectedBook}
+        onOpenReader={handleOpenReader}
+        onPrev={selectPrevBook}
+        onNext={selectNextBook}
+        isDarkMode={isDarkMode}
+        activeCategory={activeCategory}
+        onOpenRequestBook={handleOpenRequestBook}
+      />
 
-      {/* ================= MODALS & TOAST ================= */}
+      {/* 4. Footer */}
+      <Footer onOpenFeedback={handleOpenFeedback} onOpenDonate={handleOpenDonate} />
+
+      {/* 5. Modals, Side Sheets & Toast */}
       <BookReaderModal
         book={selectedBook}
         isOpen={isReaderOpen}
@@ -228,6 +225,12 @@ export default function App() {
         initialMode={authModalMode}
         onClose={handleCloseAuth}
         onNotify={showToast}
+      />
+
+      <RequestBookModal
+        isOpen={isRequestBookModalOpen}
+        onClose={handleCloseRequestBook}
+        onSubmitBook={handleBookSubmitted}
       />
 
       <Toast

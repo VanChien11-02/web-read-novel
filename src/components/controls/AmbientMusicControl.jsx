@@ -1,5 +1,7 @@
-import React, { useState, useRef, useEffect, memo } from 'react';
+import React, { useEffect, useId, useRef, useState, memo } from 'react';
 import {
+  Play,
+  Pause,
   SkipBack,
   SkipForward,
   Music2,
@@ -18,17 +20,23 @@ const MODE_LABELS = {
   shuffle: 'Ngẫu nhiên',
 };
 
-/**
- * Component Nhạc nền thư giãn phụ độc lập:
- * - Menu danh sách bài hát (Playlist Dropdown)
- * - Chuyển bài trước/sau
- * - Chế độ phát: Lặp lại bài hiện tại (Repeat1), Ngẫu nhiên (Shuffle), mặc định Tuần tự
- * - Thanh điều chỉnh âm lượng & Tắt tiếng độc lập với giọng đọc Audiobook
- */
+const transportButtonClass =
+  'grid size-9 shrink-0 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors lg:size-7';
+const inactiveButtonClass = `${transportButtonClass} text-[#5e5043] dark:text-[#b7c7de]`;
+const activeButtonClass = `${transportButtonClass} bg-[#b94a24]/15 text-[#994015] dark:bg-[#d9ef68]/20 dark:text-[#d9ef68]`;
+
+function formatTime(seconds) {
+  const elapsed = Math.floor(seconds);
+  return `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+}
+
 const AmbientMusicControl = memo(function AmbientMusicControl() {
   const {
-    isPlaying: isMusicPlaying,
-    playlist: ambientPlaylist,
+    isPlaying,
+    currentTime,
+    durationSeconds,
+    playbackError,
+    playlist,
     currentSong,
     currentSongIndex,
     totalSongs,
@@ -37,10 +45,11 @@ const AmbientMusicControl = memo(function AmbientMusicControl() {
     isShuffle,
     volume,
     isMuted,
-    togglePlay: onToggleMusic,
-    nextSong: onNextSong,
-    prevSong: onPrevSong,
-    selectSong: onSelectSong,
+    togglePlay,
+    seek,
+    nextSong,
+    prevSong,
+    selectSong,
     toggleRepeat,
     toggleShuffle,
     changeVolume,
@@ -49,197 +58,232 @@ const AmbientMusicControl = memo(function AmbientMusicControl() {
 
   const [showPlaylistMenu, setShowPlaylistMenu] = useState(false);
   const menuRef = useRef(null);
+  const playlistButtonRef = useRef(null);
+  const playlistId = useId();
+  const playLabel = isPlaying ? 'Tạm dừng nhạc nền' : 'Phát nhạc nền';
+  const effectiveVolume = isMuted ? 0 : volume;
+  const muteLabel = effectiveVolume === 0 ? 'Bật âm lượng nhạc nền' : 'Tắt tiếng nhạc nền';
+  const progress = 100 * currentTime / durationSeconds;
+  const elapsedLabel = formatTime(currentTime);
+  const durationLabel = formatTime(durationSeconds);
 
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setShowPlaylistMenu(false);
-      }
+    if (!showPlaylistMenu) return undefined;
+
+    const handleClickOutside = (event) => {
+      if (!menuRef.current?.contains(event.target)) setShowPlaylistMenu(false);
     };
-    if (showPlaylistMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+
+    document.addEventListener('pointerdown', handleClickOutside);
+    return () => document.removeEventListener('pointerdown', handleClickOutside);
   }, [showPlaylistMenu]);
 
-  return (
-    <div
-      ref={menuRef}
-      className="relative flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-2xl sm:rounded-full glass-panel text-xs text-stone-700 dark:text-stone-300 shadow-glass-pill"
-    >
-      {/* 1. Chọn bài hát từ Playlist Dropdown */}
-      <button
-        onClick={() => setShowPlaylistMenu((prev) => !prev)}
-        className="flex items-center gap-1.5 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
-        title="Danh sách bài nhạc nền thư giãn"
-      >
-        <Music2
-          className={`w-3.5 h-3.5 flex-shrink-0 ${
-            isMusicPlaying ? 'text-amber-500' : 'text-stone-400'
-          }`}
-        />
-        <span className="text-[11px] font-sans font-semibold max-w-[105px] md:max-w-[135px] truncate">
-          {currentSong?.title || 'Nắng qua ô cửa'}
-        </span>
-        <span className="text-[10px] text-stone-400 dark:text-stone-500 font-mono">
-          ({currentSongIndex + 1}/{totalSongs})
-        </span>
-        <ListMusic className="w-3 h-3 text-stone-400 hover:text-amber-600 transition-colors" />
-      </button>
+  const closePlaylist = () => {
+    setShowPlaylistMenu(false);
+    playlistButtonRef.current?.focus();
+  };
 
-      {/* 2. Cụm điều hướng bài & chế độ phát (Trước / Sau / Lặp lại / Ngẫu nhiên) */}
-      <div className="flex items-center gap-0.5 border-l border-stone-300/80 dark:border-white/10 pl-1.5">
-        <button
-          onClick={onPrevSong}
-          title="Bài nhạc trước"
-          aria-label="Bài nhạc trước"
-          className="p-1 rounded-full text-stone-500 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-        >
-          <SkipBack className="w-3.5 h-3.5" />
-        </button>
-
-        <button
-          onClick={onNextSong}
-          title="Bài nhạc sau"
-          aria-label="Bài nhạc sau"
-          className="p-1 rounded-full text-stone-500 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-        >
-          <SkipForward className="w-3.5 h-3.5" />
-        </button>
-
-        {/* Nút Chạy lại bài hiện tại (Repeat One) */}
-        <button
-          onClick={toggleRepeat}
-          aria-pressed={isRepeat}
-          aria-label="Chạy lại bài nhạc hiện tại"
-          title={
-            isRepeat
-              ? 'Đang bật: Chạy lại bài hiện tại (Nhấn để chuyển sang tuần tự)'
-              : 'Chạy lại bài hiện tại'
-          }
-          className={`p-1 rounded-full transition-colors ${
-            isRepeat
-              ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/40'
-              : 'text-stone-500 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
-          }`}
-        >
-          <Repeat1 className="w-3.5 h-3.5" />
-        </button>
-
-        {/* Nút Chuyển bài ngẫu nhiên (Shuffle) */}
-        <button
-          onClick={toggleShuffle}
-          aria-pressed={isShuffle}
-          aria-label="Tự động chuyển bài ngẫu nhiên"
-          title={
-            isShuffle
-              ? 'Đang bật: Chuyển bài ngẫu nhiên (Nhấn để chuyển sang tuần tự)'
-              : 'Tự động chuyển bài ngẫu nhiên'
-          }
-          className={`p-1 rounded-full transition-colors ${
-            isShuffle
-              ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/40'
-              : 'text-stone-500 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
-          }`}
-        >
-          <Shuffle className="w-3.5 h-3.5" />
-        </button>
+  const seekControl = (
+    <div className="space-y-1">
+      <input
+        type="range"
+        min={0}
+        max={durationSeconds}
+        step={0.1}
+        value={currentTime}
+        onChange={(event) => seek(event.target.valueAsNumber)}
+        aria-label="Tiến trình nhạc nền"
+        aria-valuetext={`${elapsedLabel} / ${durationLabel}`}
+        disabled={playbackError}
+        className="theme-range block h-1.5 w-full disabled:cursor-not-allowed disabled:opacity-50"
+        style={{
+          background: `linear-gradient(to right, var(--slider-fill) ${progress}%, rgba(140,140,140,0.22) ${progress}%)`,
+        }}
+      />
+      <div className="flex justify-between font-mono text-[11px] text-[#736557] dark:text-[#8fa3bf]">
+        <span>{elapsedLabel}</span>
+        <span>{durationLabel}</span>
       </div>
-
-      {/* 3. Thanh điều chỉnh âm lượng nhạc nền */}
-      <div className="flex items-center gap-1 border-l border-stone-300/80 dark:border-white/10 pl-1.5">
-        <button
-          onClick={toggleMute}
-          title={isMuted || volume === 0 ? 'Bật âm lượng nhạc nền' : 'Tắt tiếng nhạc nền'}
-          aria-label={isMuted || volume === 0 ? 'Bật âm lượng nhạc nền' : 'Tắt tiếng nhạc nền'}
-          className="p-0.5 text-stone-500 hover:text-black dark:hover:text-white transition-colors"
-        >
-          {isMuted || volume === 0 ? (
-            <VolumeX className="w-3.5 h-3.5 text-rose-500" />
-          ) : (
-            <Volume2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          )}
-        </button>
-
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={isMuted ? 0 : volume}
-          onChange={(e) => changeVolume(Number(e.target.value))}
-          aria-label="Âm lượng nhạc nền"
-          title={`Âm lượng nhạc nền: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
-          className="w-14 sm:w-16 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-lg appearance-none cursor-pointer accent-amber-500"
-        />
-      </div>
-
-      {/* 4. Công tắc gạt Bật/Tắt nhạc nền */}
-      <button
-        onClick={onToggleMusic}
-        title={isMusicPlaying ? 'Tắt nhạc nền thư giãn' : 'Bật nhạc nền thư giãn'}
-        aria-label={isMusicPlaying ? 'Tắt nhạc nền thư giãn' : 'Bật nhạc nền thư giãn'}
-        className={`relative inline-flex h-4 w-8 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ml-0.5 ${
-          isMusicPlaying ? 'bg-amber-500' : 'bg-stone-300 dark:bg-stone-700'
-        }`}
-      >
-        <span
-          className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${
-            isMusicPlaying ? 'translate-x-4' : 'translate-x-0'
-          }`}
-        />
-      </button>
-
-      {/* ================= POPUP DANH SÁCH BÀI NHẠC NỀN ================= */}
-      {showPlaylistMenu && (
-        <div className="absolute right-0 bottom-11 z-50 w-[min(18rem,calc(100vw-2rem))] max-h-64 overflow-y-auto custom-scroll bg-[#faf7f0] dark:bg-[#1a2333] rounded-2xl shadow-2xl border border-stone-300/80 dark:border-white/15 p-2 text-stone-800 dark:text-stone-200 animate-fade-in">
-          <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-stone-200 dark:border-white/10 mb-1">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-900 dark:text-stone-100">
-              <Music2 className="w-3.5 h-3.5 text-amber-500" />
-              <span>Nhạc nền ({totalSongs} bản)</span>
-            </div>
-            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
-              {MODE_LABELS[playMode]}
-            </span>
-          </div>
-
-          {ambientPlaylist.map((song, idx) => {
-            const isSelected = currentSongIndex === idx;
-            return (
-              <button
-                key={song.id || idx}
-                onClick={() => {
-                  onSelectSong(idx);
-                  setShowPlaylistMenu(false);
-                }}
-                className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between transition-colors my-0.5 ${
-                  isSelected
-                    ? 'bg-amber-500/20 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 font-semibold border border-amber-400/40'
-                    : 'hover:bg-stone-200/60 dark:hover:bg-white/5 text-stone-700 dark:text-stone-300'
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate pr-2">
-                  <span className="text-[10px] font-mono text-stone-400 w-4">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <div className="flex flex-col truncate">
-                    <span className="truncate">{song.title}</span>
-                    <span className="text-[9px] opacity-65 uppercase font-sans">
-                      {song.genre}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className="text-[10px] font-mono opacity-60">{song.duration}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
+  );
+
+  return (
+    <section
+      aria-label="Trình phát nhạc nền thư giãn"
+      className="relative w-full min-w-0 surface-card space-y-1.5 rounded-2xl p-2 sm:space-y-2 sm:px-3.5 sm:py-3 lg:flex lg:w-auto lg:items-center lg:gap-2 lg:space-y-0 lg:rounded-full lg:p-1 lg:pl-2"
+    >
+      <div className="flex min-w-0 items-center justify-between gap-3 lg:gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#b94a24]/10 text-[#994015] dark:bg-[#d9ef68]/15 dark:text-[#d9ef68] lg:size-7 lg:rounded-full">
+            <Music2 className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#994015] dark:text-[#d9ef68] lg:hidden">
+              Nhạc nền thư giãn
+            </p>
+            <h3 title={currentSong.title} className="truncate font-serif text-base leading-snug text-[#231b15] dark:text-[#f1f5f9] lg:w-28 lg:font-sans lg:text-xs lg:font-semibold xl:w-36">
+              {currentSong.title}
+            </h3>
+          </div>
+        </div>
+
+        <div
+          ref={menuRef}
+          className="shrink-0"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && showPlaylistMenu) closePlaylist();
+          }}
+        >
+          <button
+            ref={playlistButtonRef}
+            type="button"
+            onClick={() => setShowPlaylistMenu((prev) => !prev)}
+            aria-label="Danh sách nhạc nền"
+            aria-expanded={showPlaylistMenu}
+            aria-controls={showPlaylistMenu ? playlistId : undefined}
+            title="Danh sách nhạc nền"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full surface-pill px-3 hover:opacity-85 transition-opacity lg:h-8 lg:gap-1 lg:px-2"
+          >
+            <ListMusic className="size-4" />
+            <span className="font-mono text-[11px]">{currentSongIndex + 1}/{totalSongs}</span>
+          </button>
+
+          {showPlaylistMenu && (
+            <div
+              id={playlistId}
+              className="absolute right-0 bottom-full mb-2 z-50 w-full max-w-[19rem] max-h-64 overflow-y-auto custom-scroll surface-card rounded-2xl shadow-2xl p-2 animate-fade-in"
+            >
+              <div className="mb-1 flex items-center justify-between border-b border-[#dfd3be] px-2.5 py-1.5 dark:border-white/10">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#231b15] dark:text-[#f1f5f9]">
+                  <Music2 className="size-3.5 text-[#994015] dark:text-[#d9ef68]" />
+                  Nhạc nền ({totalSongs} bản)
+                </p>
+                <span className="rounded-full surface-pill px-2 py-0.5 text-[10px] font-semibold">
+                  {MODE_LABELS[playMode]}
+                </span>
+              </div>
+              <div className="hidden px-2.5 py-2 lg:block">{seekControl}</div>
+
+              {playlist.map((song, index) => {
+                const isSelected = currentSongIndex === index;
+                return (
+                  <button
+                    key={song.id}
+                    type="button"
+                    aria-current={isSelected ? 'true' : undefined}
+                    onClick={() => {
+                      selectSong(index);
+                      closePlaylist();
+                    }}
+                    className={'my-0.5 flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ' + (
+                      isSelected
+                        ? 'bg-[#b94a24]/15 font-semibold text-[#994015] dark:bg-[#d9ef68]/20 dark:text-[#d9ef68]'
+                        : 'text-[#231b15] hover:bg-black/5 dark:text-[#e2e8f0] dark:hover:bg-white/5'
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="w-4 shrink-0 font-mono text-[10px] opacity-60">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{song.title}</span>
+                        <span className="text-[9px] opacity-65">{song.genre}</span>
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="font-mono text-[10px] opacity-60">{durationLabel}</span>
+                      {isSelected && <Check className="size-3.5" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="lg:hidden">{seekControl}</div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-1 border-t border-[#dfd3be]/80 pt-1 dark:border-white/10 lg:flex-nowrap lg:border-0 lg:pt-0">
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={toggleShuffle}
+            aria-pressed={isShuffle}
+            aria-label="Phát ngẫu nhiên"
+            title="Phát ngẫu nhiên"
+            className={isShuffle ? activeButtonClass : inactiveButtonClass}
+          >
+            <Shuffle className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={prevSong}
+            title="Bài nhạc trước"
+            aria-label="Bài nhạc trước"
+            className={inactiveButtonClass}
+          >
+            <SkipBack className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={togglePlay}
+            title={playLabel}
+            aria-label={playLabel}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-[#b94a24] text-white shadow-sm transition hover:bg-[#a23e1c] active:scale-95 dark:bg-[#d9ef68] dark:text-[#0b1526] dark:hover:bg-[#cbe352] lg:size-8"
+          >
+            {isPlaying ? <Pause className="size-4 fill-current" /> : <Play className="ml-0.5 size-4 fill-current" />}
+          </button>
+          <button
+            type="button"
+            onClick={nextSong}
+            title="Bài nhạc sau"
+            aria-label="Bài nhạc sau"
+            className={inactiveButtonClass}
+          >
+            <SkipForward className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleRepeat}
+            aria-pressed={isRepeat}
+            aria-label="Lặp lại bài hiện tại"
+            title="Lặp lại bài hiện tại"
+            className={isRepeat ? activeButtonClass : inactiveButtonClass}
+          >
+            <Repeat1 className="size-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={muteLabel}
+            title={muteLabel}
+            className={inactiveButtonClass}
+          >
+            {effectiveVolume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={effectiveVolume}
+            onChange={(event) => changeVolume(event.target.valueAsNumber)}
+            aria-label="Âm lượng nhạc nền"
+            aria-valuetext={`${Math.round(effectiveVolume * 100)}%`}
+            className="theme-range h-1.5 w-7 bg-[#dfd3be] dark:bg-[#233552] min-[375px]:w-12 sm:w-16 lg:mr-2 lg:w-12"
+          />
+        </div>
+      </div>
+      {playbackError && (
+        <p role="status" className="text-xs text-[#994015] dark:text-[#d9ef68] lg:absolute lg:bottom-full lg:right-0 lg:mb-2 lg:whitespace-nowrap lg:rounded-lg lg:border lg:border-[#dfd3be] lg:bg-[#faf6ee] lg:px-3 lg:py-2 dark:lg:border-white/10 dark:lg:bg-[#132034]">
+          Không thể phát nhạc nền. Hãy thử lại.
+        </p>
+      )}
+    </section>
   );
 });
 

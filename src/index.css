@@ -20,58 +20,102 @@
   }
 }
 
+/* Biến CSS cho màu thanh tiến trình audio */
+:root {
+  --slider-fill: #b94a24;
+}
+
+.dark {
+  --slider-fill: #d9ef68;
+}
+
+.reading-room-wall {
+  background:
+    radial-gradient(rgba(120, 92, 56, 0.045) 1px, transparent 0),
+    radial-gradient(ellipse at 28% 44%, #fff5e3 0%, transparent 62%),
+    linear-gradient(180deg, #fcf1e0 0%, #f5e8d1 61%, #fff3e0 100%);
+  background-size: 16px 16px, auto, auto;
+}
+
+.reading-room-wall-night {
+  background:
+    radial-gradient(rgba(217, 239, 104, 0.03) 1px, transparent 0),
+    radial-gradient(ellipse at 31% 46%, #20334e 0%, transparent 59%),
+    linear-gradient(180deg, #101a2c 0%, #122135 62%, #122d37 100%);
+  background-size: 18px 18px, auto, auto;
+}
+
+.reading-room-panel {
+  --panel-edge: #ac91672d;
+  --panel-highlight: #fff7e383;
+  --panel-shadow: #9d825523;
+  background: linear-gradient(125deg, #b79a6a24, transparent 65%, #fff8e445);
+  border: 1px solid var(--panel-edge);
+  box-shadow: inset 0 0 0 2px var(--panel-highlight), inset 2px 3px 9px var(--panel-shadow);
+}
+
+.dark .reading-room-panel {
+  --panel-edge: #0a162b66;
+  --panel-highlight: #667f9a16;
+  --panel-shadow: #060b1790;
+  background: linear-gradient(125deg, #08142450, transparent 68%, #59779214);
+}
+
+.reading-room-panel::after {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--panel-edge);
+  box-shadow: 0 1px 0 var(--panel-highlight);
+  content: '';
+}
+
+.reading-room-rail {
+  display: none;
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: 4px;
+  left: 50%;
+  width: 100vw;
+  height: 14px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom, #fff7e6 0 1px, #dec9a7 1px 5px, #f1e1c3 5px 9px, #d9c3a0 9px 10px, transparent 10px
+  );
+}
+
+.dark .reading-room-rail {
+  background: linear-gradient(
+    to bottom, #3a51674d 0 1px, #09162488 1px 5px, #283e515c 5px 9px, #09172499 9px 11px, transparent 11px
+  );
+}
+
+@media (min-width: 1024px) {
+  .reading-room-rail {
+    display: block;
+  }
+}
+
 /* Chiều cao gáy sách responsive kết hợp chênh lệch tự nhiên */
 .book-spine-item {
-  height: calc(235px + var(--spine-var, 0px));
+  height: calc(195px + var(--spine-var, 0px));
   contain: layout style;
 }
 
 @media (min-width: 768px) {
   .book-spine-item {
-    height: calc(365px + var(--spine-var, 0px));
+    height: calc(272px + var(--spine-var, 0px));
   }
-}
-
-/* Hiệu ứng xuất hiện cuốn sách đang chọn thuần GPU (chỉ dùng transform & opacity) */
-@keyframes bookPopIn {
-  0% {
-    opacity: 0.75;
-    transform: scale(0.94) translateY(6px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.animate-book-pop {
-  animation: bookPopIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes fadeInFast {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeInFast 180ms ease-out forwards;
 }
 
 /* Hiệu ứng cong 3D trụ tròn cho gáy sách */
 .book-spine-sheen {
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.22) 0%,
-    rgba(255, 255, 255, 0.25) 20%,
-    rgba(255, 255, 255, 0.05) 50%,
-    rgba(0, 0, 0, 0.05) 80%,
-    rgba(0, 0, 0, 0.35) 100%
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.24) 18%,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.26) 100%
   );
 }
 
@@ -79,43 +123,209 @@
 .book-paper-edge {
   background: repeating-linear-gradient(
     to bottom,
-    #fefefe,
-    #f4ebd0 2px,
-    #e9dec1 3px,
-    #fefefe 4px
+    #fbf9f3,
+    #efe6d2 2px,
+    #e3d6bc 3px,
+    #fbf9f3 4px
   );
 }
 
-/* Kính mờ Glassmorphism tối ưu GPU:
-   - Mobile (<768px): nền bán trong suốt sắc nét, KHÔNG dùng backdrop-filter nặng để đảm bảo 60fps
-   - Desktop (>=768px): blur(8px) nhẹ nhàng, hiệu ứng tương đương 14px nhưng giảm mạnh tải GPU */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+/* Bề mặt Card chuẩn theo giao diện Light / Dark */
+.surface-card {
+  background-color: #faf6ee;
+  border: 1px solid rgba(120, 92, 56, 0.14);
+  box-shadow: 0 10px 30px -14px rgba(85, 60, 30, 0.14);
 }
 
-.dark .glass-panel {
-  background: rgba(18, 24, 38, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+.dark .surface-card {
+  background-color: #132034;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.45);
+}
+
+/* Thẻ sổ biên tập nổi rõ trên tường phòng đọc */
+.folio-card {
+  background-color: #faf6ee;
+  border: 1px solid rgba(120, 92, 56, 0.2);
+  box-shadow:
+    0 18px 38px -18px rgba(72, 48, 22, 0.22),
+    0 2px 6px -2px rgba(72, 48, 22, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.dark .folio-card {
+  background-color: #132034;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 22px 44px -18px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Khung Side Sheet / Bottom Sheet & ô nhập liệu đồng bộ phòng đọc */
+.sheet-panel {
+  background-color: #faf6ee;
+  color: #231b15;
+  border-color: rgba(120, 92, 56, 0.22);
+  box-shadow:
+    -18px 0 46px -16px rgba(35, 22, 10, 0.35),
+    0 -14px 38px -14px rgba(35, 22, 10, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.dark .sheet-panel {
+  background-color: #132034;
+  color: #f1f5f9;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    -20px 0 52px -14px rgba(0, 0, 0, 0.65),
+    0 -16px 40px -12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.sheet-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #4f4033;
+}
+
+.dark .sheet-label {
+  color: #cbd5e1;
+}
+
+.sheet-input {
+  width: 100%;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(120, 92, 56, 0.24);
+  background-color: #f3ecdf;
+  color: #231b15;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.sheet-input::placeholder {
+  color: #8b7b6c;
+}
+
+.sheet-input:focus {
+  background-color: #fffcf6;
+  border-color: #b94a24;
+  box-shadow: 0 0 0 3px rgba(185, 74, 36, 0.16);
+}
+
+.dark .sheet-input {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: #0e192b;
+  color: #f1f5f9;
+}
+
+.dark .sheet-input::placeholder {
+  color: #7c90ad;
+}
+
+.dark .sheet-input:focus {
+  background-color: #0b1526;
+  border-color: #d9ef68;
+  box-shadow: 0 0 0 3px rgba(217, 239, 104, 0.18);
+}
+
+.sheet-divider {
+  border-color: rgba(120, 92, 56, 0.16);
+}
+
+.dark .sheet-divider {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes sheet-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheet-slide-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (min-width: 768px) {
-  .glass-panel {
-    background: rgba(255, 255, 255, 0.52);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.65);
-  }
-
-  .dark .glass-panel {
-    background: rgba(18, 24, 38, 0.62);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+  .animate-sheet-in {
+    animation: sheet-slide-right 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
-/* Thanh cuộn mềm cho modal trích đoạn */
+/* Pill / Nút phụ bên trong Card */
+.surface-pill {
+  background-color: #ebe0cc;
+  color: #3f3124;
+}
+
+.dark .surface-pill {
+  background-color: #1c2d47;
+  color: #d6e2f2;
+}
+
+/* Range slider tùy biến sạch sẽ theo theme */
+.theme-range {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.theme-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: #b94a24;
+  border: 2px solid #faf6ee;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease;
+}
+
+.dark .theme-range::-webkit-slider-thumb {
+  background-color: #d9ef68;
+  border-color: #132034;
+}
+
+.theme-range::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.theme-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: #b94a24;
+  border: 2px solid #faf6ee;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.dark .theme-range::-moz-range-thumb {
+  background-color: #d9ef68;
+  border-color: #132034;
+}
+
+/* Thanh cuộn mềm cho modal & danh sách chương */
 .custom-scroll::-webkit-scrollbar {
   width: 6px;
 }
@@ -123,9 +333,17 @@
   background: transparent;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(150, 150, 150, 0.3);
+  background: rgba(150, 140, 125, 0.35);
   border-radius: 9999px;
 }
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(150, 150, 150, 0.5);
+  background: rgba(150, 140, 125, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-book-pop,
+  .animate-fade-in,
+  .animate-sheet-in {
+    animation: none !important;
+  }
 }

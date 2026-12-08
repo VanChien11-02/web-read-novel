@@ -1,28 +1,35 @@
 import React, { memo } from 'react';
-import { LogIn, UserPlus } from 'lucide-react';
 
 /**
- * Cụm nút Đăng nhập / Đăng ký góc phải Header (đối xứng với DonateButton)
+ * Cụm nút tài khoản trên Header:
+ * - Mobile (< lg): 1 nút "Tài khoản" gọn 1 chạm
+ * - Desktop (>= lg): Đăng nhập + Đăng ký
  */
 const AuthButtons = memo(function AuthButtons({ onOpenAuth }) {
   return (
-    <div className="inline-flex items-center p-0.5 rounded-full glass-panel shadow-glass-pill border border-white/70 dark:border-white/15">
+    <div className="inline-flex shrink-0 items-center gap-2">
       <button
         type="button"
         onClick={() => onOpenAuth('login')}
-        className="inline-flex items-center gap-1.5 px-3 py-1 md:px-3.5 md:py-1.5 rounded-full text-[11px] md:text-xs font-semibold tracking-wide text-stone-800 dark:text-stone-100 hover:bg-white/60 dark:hover:bg-white/10 transition-colors"
+        className="inline-flex lg:hidden h-9 items-center px-3.5 rounded-full text-xs font-semibold tracking-wide bg-[#b94a24] hover:bg-[#a23e1c] dark:bg-[#d9ef68] dark:hover:bg-[#cbe352] text-[#fffaf2] dark:text-[#0b1526] shadow-xs transition-colors"
       >
-        <LogIn className="w-3.5 h-3.5 text-[#1b3574] dark:text-indigo-300" />
-        <span>Đăng nhập</span>
+        Tài khoản
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onOpenAuth('login')}
+        className="hidden lg:inline-flex h-9 items-center px-3.5 rounded-full text-xs font-semibold tracking-wide bg-[#efe5d3] hover:bg-[#e6d8c0] dark:bg-[#17263d] dark:hover:bg-[#1f3250] text-[#231b15] dark:text-[#e2e8f0] border border-[#d6c8b0] dark:border-white/10 transition-colors"
+      >
+        Đăng nhập
       </button>
 
       <button
         type="button"
         onClick={() => onOpenAuth('register')}
-        className="inline-flex items-center gap-1.5 px-3 py-1 md:px-3.5 md:py-1.5 rounded-full text-[11px] md:text-xs font-semibold tracking-wide bg-[#1b3574] hover:bg-[#14285a] dark:bg-blue-600 dark:hover:bg-blue-500 text-white shadow-xs transition-colors"
+        className="hidden lg:inline-flex h-9 items-center px-4 rounded-full text-xs font-semibold tracking-wide bg-[#b94a24] hover:bg-[#a23e1c] dark:bg-[#d9ef68] dark:hover:bg-[#cbe352] text-[#fffaf2] dark:text-[#0b1526] shadow-xs transition-colors"
       >
-        <UserPlus className="w-3.5 h-3.5" />
-        <span>Đăng ký</span>
+        Đăng ký
       </button>
     </div>
   );

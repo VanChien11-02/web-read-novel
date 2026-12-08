@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import {
   Play,
   Pause,
@@ -8,27 +8,30 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
-  Clock,
   ChevronDown,
-  Headphones,
-  ListFilter,
-  Check,
 } from 'lucide-react';
+import ChapterList from './ChapterList';
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
-const SLEEP_OPTIONS = [
-  { label: 'Tắt', value: null },
-  { label: '15 phút', value: 15 },
-  { label: '30 phút', value: 30 },
-  { label: '45 phút', value: 45 },
-  { label: '60 phút', value: 60 },
-];
+const SLEEP_OPTIONS = [15, 30, 45, 60];
 
-/**
- * Trình phát Audio Đọc Truyện chính (Audiobook Player)
- * Tối ưu Mobile touch targets & hiệu năng mượt mà.
- */
-export default function AudiobookPlayer({ audiobook }) {
+const transportButtonClass =
+  'relative size-9 shrink-0 grid place-items-center rounded-full text-[#5e5043] dark:text-[#b7c7de] hover:bg-black/5 dark:hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed';
+
+function formatSleepCountdown(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export default function AudiobookPlayer({ book, audiobook }) {
+  if (!book) {
+    return (
+      <p className="surface-card rounded-3xl p-6 text-center text-xs text-[#736557] dark:text-[#8fa3bf]">
+        Chọn một cuốn sách trên kệ để bắt đầu nghe truyện.
+      </p>
+    );
+  }
+
   const {
     chapters,
     currentChapter,
@@ -50,222 +53,176 @@ export default function AudiobookPlayer({ audiobook }) {
     seekRelative,
     nextChapter,
     prevChapter,
-    selectChapter,
     changeRate,
     changeVolume,
     toggleMute,
     setSleepTimer,
-    toggleAutoNext,
     toggleExpand,
+    toggleAutoNext,
+    selectChapter,
   } = audiobook;
-
-  const [showChaptersMenu, setShowChaptersMenu] = useState(false);
-  const [showSleepMenu, setShowSleepMenu] = useState(false);
-  const chapterMenuRef = useRef(null);
-  const sleepMenuRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (chapterMenuRef.current && !chapterMenuRef.current.contains(e.target)) {
-        setShowChaptersMenu(false);
-      }
-      if (sleepMenuRef.current && !sleepMenuRef.current.contains(e.target)) {
-        setShowSleepMenu(false);
-      }
-    };
-    if (showChaptersMenu || showSleepMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showChaptersMenu, showSleepMenu]);
-
-  const formatSleepCountdown = (secs) => {
-    if (!secs) return '';
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
-  };
+  const playLabel = isPlaying ? 'Tạm dừng giọng đọc' : 'Phát giọng đọc';
+  const muteLabel = isMuted || volume === 0 ? 'Bật âm lượng giọng đọc' : 'Tắt tiếng giọng đọc';
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-3 md:px-6 my-1.5 md:my-2 z-20">
-      <div className="glass-panel rounded-2xl md:rounded-3xl p-3.5 md:p-5 shadow-md md:shadow-lg border border-white/70 dark:border-white/10 transition-colors duration-300">
-        {/* ================= HÀNG HEADER CỦA AUDIOBOOK ================= */}
-        <div className="flex items-center justify-between gap-2 mb-2.5 md:mb-3 text-xs">
-          <div ref={chapterMenuRef} className="relative min-w-0">
-            <button
-              onClick={() => setShowChaptersMenu((prev) => !prev)}
-              className="flex items-center gap-1.5 px-2.5 md:px-3 py-1 rounded-full bg-emerald-500/15 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-medium hover:bg-emerald-500/25 transition-colors max-w-full"
-              title="Danh sách chương"
-            >
-              <Headphones className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="font-semibold truncate max-w-[155px] sm:max-w-[230px] md:max-w-[280px]">
-                {currentChapter?.title || `Chương ${currentChapterIndex + 1}`}
-              </span>
-              <span className="opacity-70 text-[10px] flex-shrink-0">
-                ({currentChapterIndex + 1}/{chapters.length})
-              </span>
-              <ListFilter className="w-3 h-3 ml-0.5 opacity-60 flex-shrink-0" />
-            </button>
-
-            {showChaptersMenu && (
-              <div className="absolute top-9 left-0 z-40 w-[min(18rem,calc(100vw-2.5rem))] max-h-60 overflow-y-auto custom-scroll bg-[#faf7f0] dark:bg-[#1a2333] rounded-xl shadow-2xl border border-stone-300/80 dark:border-white/10 p-2 text-stone-800 dark:text-stone-200 animate-fade-in">
-                <div className="text-[10px] uppercase font-bold tracking-wider text-stone-500 px-2 py-1">
-                  Chọn chương đọc ({chapters.length} chương)
-                </div>
-                {chapters.map((ch, idx) => (
-                  <button
-                    key={ch.id || idx}
-                    onClick={() => {
-                      selectChapter(idx);
-                      setShowChaptersMenu(false);
-                    }}
-                    className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
-                      currentChapterIndex === idx
-                        ? 'bg-emerald-600 text-white font-semibold'
-                        : 'hover:bg-stone-200/60 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <span className="truncate pr-2">{ch.title}</span>
-                    <span className="text-[10px] opacity-75 flex-shrink-0">{ch.duration}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            {sleepTimerMinutes && (
-              <span className="flex items-center gap-1 text-[11px] font-mono text-amber-600 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-950/40 px-2 py-0.5 rounded-full">
-                <Clock className="w-3 h-3" />
-                {formatSleepCountdown(sleepTimerSecondsRemaining)}
-              </span>
-            )}
-
-            <button
-              onClick={toggleExpand}
-              title="Thu gọn thành thanh audio nhỏ ở cạnh dưới"
-              className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-            >
-              <ChevronDown className="w-4 h-4" />
-            </button>
-          </div>
+    <section
+      aria-label="Trình phát sách nói"
+      className="space-y-1.5 rounded-2xl border border-[#dfd3be] dark:border-white/10 bg-[#ebe0cc]/45 dark:bg-[#0b1526]/60 p-2.5 sm:space-y-2.5 sm:p-3"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#994015] dark:text-[#d9ef68]">
+            Nghe truyện · Chương {String(currentChapterIndex + 1).padStart(2, '0')} / {chapters.length}
+          </p>
+          <h3 className="mt-1 font-serif text-base leading-snug text-[#231b15] dark:text-[#f1f5f9]">
+            {currentChapter?.title || `Chương ${currentChapterIndex + 1}`}
+          </h3>
         </div>
+        <button
+          type="button"
+          onClick={toggleExpand}
+          title="Thu gọn thành thanh audio nhỏ ở cạnh dưới"
+          aria-label="Thu gọn trình phát audio"
+          className="grid size-8 shrink-0 place-items-center rounded-full surface-pill hover:opacity-85 transition-opacity"
+        >
+          <ChevronDown className="size-4" />
+        </button>
+      </div>
 
-        {/* ================= 2. THANH TIẾN TRÌNH AUDIO ================= */}
-        <div className="space-y-1 mb-2.5 md:mb-3">
-          <div className="relative flex items-center">
-            <input
-              type="range"
-              min={0}
-              max={durationSeconds}
-              step={1}
-              value={currentTime}
-              onChange={(e) => seek(Number(e.target.value))}
-              aria-label="Thanh tiến trình audio"
-              className="w-full h-2 md:h-1.5 bg-stone-300 dark:bg-stone-700 rounded-lg appearance-none cursor-pointer accent-emerald-600 focus:outline-none"
-              style={{
-                background: `linear-gradient(to right, #059669 ${progressPercent}%, rgba(150,150,150,0.3) ${progressPercent}%)`,
-              }}
-            />
-          </div>
-
-          <div className="flex justify-between items-center text-[10px] md:text-xs font-mono text-stone-500 dark:text-stone-400 px-0.5">
-            <span>{formattedCurrentTime}</span>
-            <span>{formattedDuration}</span>
-          </div>
+      <div>
+        <input
+          type="range"
+          min={0}
+          max={durationSeconds}
+          step={1}
+          value={currentTime}
+          onChange={(e) => seek(Number(e.target.value))}
+          aria-label="Thanh tiến trình audio"
+          className="theme-range block h-1.5 w-full"
+          style={{
+            background: `linear-gradient(to right, var(--slider-fill) ${progressPercent}%, rgba(140,140,140,0.22) ${progressPercent}%)`,
+          }}
+        />
+        <div className="mt-1.5 flex justify-between font-mono text-[11px] text-[#736557] dark:text-[#8fa3bf]">
+          <span>{formattedCurrentTime}</span>
+          <span>{formattedDuration}</span>
         </div>
+      </div>
 
-        {/* ================= 3. NÚT ĐIỀU KHIỂN PHÁT / DỪNG, LÙI 15S, TIẾN 15S ================= */}
-        <div className="flex items-center justify-center gap-2.5 sm:gap-4 md:gap-5 mb-3 md:mb-4">
-          <button
-            onClick={prevChapter}
-            disabled={currentChapterIndex === 0}
-            title="Chương trước"
-            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            <SkipBack className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
+      <div className="flex items-center justify-center gap-1.5 sm:gap-2.5">
+        <button
+          type="button"
+          onClick={prevChapter}
+          disabled={currentChapterIndex === 0}
+          title="Chương trước"
+          aria-label="Chương trước"
+          className={transportButtonClass}
+        >
+          <SkipBack className="size-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => seekRelative(-15)}
+          title="Lùi 15 giây"
+          aria-label="Lùi 15 giây"
+          className={transportButtonClass}
+        >
+          <RotateCcw className="size-5" />
+          <span className="absolute top-[13px] font-mono text-[7px] font-bold" aria-hidden="true">15</span>
+        </button>
+        <button
+          type="button"
+          onClick={togglePlay}
+          title={playLabel}
+          aria-label={playLabel}
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-[#b94a24] text-white shadow-sm transition hover:bg-[#a23e1c] active:scale-95 dark:bg-[#d9ef68] dark:text-[#0b1526] dark:hover:bg-[#cbe352]"
+        >
+          {isPlaying ? <Pause className="size-4 fill-current" /> : <Play className="ml-0.5 size-4 fill-current" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => seekRelative(15)}
+          title="Tiến 15 giây"
+          aria-label="Tiến 15 giây"
+          className={transportButtonClass}
+        >
+          <RotateCw className="size-5" />
+          <span className="absolute top-[13px] font-mono text-[7px] font-bold" aria-hidden="true">15</span>
+        </button>
+        <button
+          type="button"
+          onClick={nextChapter}
+          disabled={currentChapterIndex === chapters.length - 1}
+          title="Chương kế tiếp"
+          aria-label="Chương kế tiếp"
+          className={transportButtonClass}
+        >
+          <SkipForward className="size-4" />
+        </button>
+      </div>
 
-          <button
-            onClick={() => seekRelative(-15)}
-            title="Lùi 15 giây"
-            className="flex items-center justify-center relative p-2 min-w-[42px] min-h-[42px] rounded-full text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-          >
-            <RotateCcw className="w-5 h-5 md:w-6 md:h-6" />
-            <span className="absolute text-[8px] font-bold font-mono top-[14px] md:top-[15px]">
-              15
+      <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#dfd3be] pt-1.5 dark:border-white/10 sm:pt-2">
+        <ChapterList
+          key={book.id}
+          chapters={chapters}
+          currentChapterIndex={currentChapterIndex}
+          selectChapter={selectChapter}
+        />
+
+        <button
+          type="button"
+          role="switch"
+          aria-label="Tự chuyển chương"
+          aria-checked={autoNext}
+          onClick={toggleAutoNext}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-[#5e5043] hover:bg-black/5 dark:text-[#b7c7de] dark:hover:bg-white/10"
+        >
+          Tự chuyển
+          <span className={`rounded-md px-1.5 py-1 ${
+            autoNext ? 'bg-[#b94a24] text-white dark:bg-[#d9ef68] dark:text-[#0b1526]' : 'surface-pill'
+          }`}>
+            {autoNext ? 'Bật' : 'Tắt'}
+          </span>
+        </button>
+      </div>
+
+      <details className="group text-xs text-[#5e5043] dark:text-[#b7c7de]">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 font-semibold sm:min-h-0 sm:py-2 [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
+          Tùy chọn nghe
+          {sleepTimerMinutes && (
+            <span className="ml-auto font-mono text-[11px]">
+              Tắt sau {formatSleepCountdown(sleepTimerSecondsRemaining ?? sleepTimerMinutes * 60)}
             </span>
-          </button>
+          )}
+        </summary>
 
-          <button
-            onClick={togglePlay}
-            title={isPlaying ? 'Tạm dừng giọng đọc' : 'Phát giọng đọc'}
-            className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-lg shadow-emerald-600/30 hover:scale-105 active:scale-95 transition-transform"
-          >
-            {isPlaying ? (
-              <Pause className="w-6 h-6 md:w-7 md:h-7 fill-white" />
-            ) : (
-              <Play className="w-6 h-6 md:w-7 md:h-7 fill-white ml-0.5" />
-            )}
-          </button>
-
-          <button
-            onClick={() => seekRelative(15)}
-            title="Tiến 15 giây"
-            className="flex items-center justify-center relative p-2 min-w-[42px] min-h-[42px] rounded-full text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-          >
-            <RotateCw className="w-5 h-5 md:w-6 md:h-6" />
-            <span className="absolute text-[8px] font-bold font-mono top-[14px] md:top-[15px]">
-              15
-            </span>
-          </button>
-
-          <button
-            onClick={nextChapter}
-            disabled={currentChapterIndex === chapters.length - 1}
-            title="Chương kế tiếp"
-            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            <SkipForward className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
-        </div>
-
-        {/* ================= 4. TỐC ĐỘ ĐỌC, ÂM LƯỢNG & TÙY CHỌN NÂNG CAO ================= */}
-        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2.5 md:gap-3 pt-2.5 md:pt-3 border-t border-stone-200/80 dark:border-white/10 text-xs text-stone-600 dark:text-stone-300">
-          {/* Tốc độ đọc 0.75x - 2x */}
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] font-semibold text-stone-500 uppercase mr-0.5 hidden sm:inline">
-              Tốc độ:
-            </span>
-            <div className="flex items-center bg-black/5 dark:bg-white/5 rounded-lg p-0.5">
-              {SPEED_OPTIONS.map((rate) => (
-                <button
-                  key={rate}
-                  onClick={() => changeRate(rate)}
-                  className={`px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors ${
-                    playbackRate === rate
-                      ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                      : 'hover:text-stone-900 dark:hover:text-white'
-                  }`}
-                >
-                  {rate}x
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Điều chỉnh âm lượng */}
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={toggleMute}
-              title={isMuted ? 'Bật âm lượng' : 'Tắt tiếng'}
-              className="p-1 text-stone-600 dark:text-stone-300 hover:text-black dark:hover:text-white"
+        <div className="grid grid-cols-2 gap-3 pb-1">
+          <label className="space-y-1">
+            <span>Tốc độ đọc</span>
+            <select
+              value={playbackRate}
+              onChange={(e) => changeRate(Number(e.target.value))}
+              className="surface-pill block w-full rounded-lg px-2 py-1.5"
             >
-              {isMuted || volume === 0 ? (
-                <VolumeX className="w-4 h-4 text-rose-500" />
-              ) : (
-                <Volume2 className="w-4 h-4" />
-              )}
+              {SPEED_OPTIONS.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span>Hẹn giờ tắt</span>
+            <select
+              value={sleepTimerMinutes ?? ''}
+              onChange={(e) => setSleepTimer(e.target.value === '' ? null : Number(e.target.value))}
+              className="surface-pill block w-full rounded-lg px-2 py-1.5"
+            >
+              <option value="">Tắt</option>
+              {SLEEP_OPTIONS.map((minutes) => <option key={minutes} value={minutes}>{minutes} phút</option>)}
+            </select>
+          </label>
+
+          <div className="col-span-2 flex items-center gap-2">
+            <button type="button" onClick={toggleMute} aria-label={muteLabel} title={muteLabel} className="grid size-8 shrink-0 place-items-center rounded-full surface-pill">
+              {isMuted || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </button>
             <input
               type="range"
@@ -275,66 +232,12 @@ export default function AudiobookPlayer({ audiobook }) {
               value={isMuted ? 0 : volume}
               onChange={(e) => changeVolume(Number(e.target.value))}
               aria-label="Âm lượng giọng đọc"
-              className="w-16 md:w-20 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+              className="theme-range h-1.5 min-w-0 flex-1 bg-[#dfd3be] dark:bg-[#233552]"
             />
-          </div>
-
-          {/* Hẹn giờ tắt (Sleep Timer) & Tự chuyển chương */}
-          <div className="flex items-center gap-1.5 md:gap-2 relative">
-            <div ref={sleepMenuRef} className="relative">
-              <button
-                onClick={() => setShowSleepMenu((prev) => !prev)}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
-                  sleepTimerMinutes
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
-                    : 'border-stone-300 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5'
-                }`}
-                title="Hẹn giờ tắt giọng đọc"
-              >
-                <Clock className="w-3 h-3" />
-                <span>{sleepTimerMinutes ? `${sleepTimerMinutes}p` : 'Hẹn giờ'}</span>
-              </button>
-
-              {showSleepMenu && (
-                <div className="absolute right-0 bottom-8 z-40 w-36 bg-[#faf7f0] dark:bg-[#1a2333] rounded-xl shadow-xl border border-stone-300 dark:border-white/10 p-1.5 text-xs text-stone-800 dark:text-stone-200 animate-fade-in">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400 px-2 py-1">
-                    Hẹn giờ tắt
-                  </div>
-                  {SLEEP_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.label}
-                      onClick={() => {
-                        setSleepTimer(opt.value);
-                        setShowSleepMenu(false);
-                      }}
-                      className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between transition-colors ${
-                        sleepTimerMinutes === opt.value
-                          ? 'bg-emerald-600 text-white font-bold'
-                          : 'hover:bg-stone-200/60 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      {sleepTimerMinutes === opt.value && <Check className="w-3 h-3" />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={toggleAutoNext}
-              className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
-                autoNext
-                  ? 'border-emerald-500/70 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
-                  : 'border-stone-300 dark:border-white/10 text-stone-400'
-              }`}
-              title="Tự động phát chương tiếp theo khi kết thúc"
-            >
-              Tự chuyển: {autoNext ? 'Bật' : 'Tắt'}
-            </button>
+            <span className="w-9 shrink-0 text-right font-mono">{Math.round((isMuted ? 0 : volume) * 100)}%</span>
           </div>
         </div>
-      </div>
-    </div>
+      </details>
+    </section>
   );
 }

@@ -1,74 +1,85 @@
 import React, { useState } from 'react';
-import { X, Heart, Copy, Check, Coffee, Sparkles } from 'lucide-react';
+import { Copy, Check, Coffee } from 'lucide-react';
+import SideSheet from '../common/SideSheet';
+
+const ACCOUNT_TEXT = '0123456789 - NGUYEN VAN A - MB BANK';
 
 export default function DonationModal({ isOpen, onClose }) {
   const [copied, setCopied] = useState(false);
 
-  if (!isOpen) return null;
-
   const handleCopy = () => {
-    navigator.clipboard?.writeText('0123456789 - NGUYEN VAN A - MB BANK');
+    navigator.clipboard?.writeText(ACCOUNT_TEXT);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative w-full max-w-sm bg-[#faf7f0] dark:bg-[#1a2333] rounded-2xl shadow-2xl border border-stone-300/60 dark:border-white/10 overflow-hidden flex flex-col z-10 text-center p-6 space-y-4">
+    <SideSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      eyebrow="Mời tách trà"
+      title="Ủng hộ phòng đọc"
+      description="Dự án phi lợi nhuận lưu giữ một góc đọc sách yên tĩnh, hoài niệm dành cho những ai yêu mến văn học Việt Nam."
+      footer={(
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-3 right-3 p-1 rounded-full text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white"
+          className="w-full py-2.5 px-4 rounded-xl bg-[#b94a24] hover:bg-[#a23e1c] dark:bg-[#d9ef68] dark:hover:bg-[#cbe352] text-[#fffaf2] dark:text-[#0b1526] text-xs font-bold tracking-wide transition-colors"
         >
-          <X className="w-5 h-5" />
+          Đóng &amp; tiếp tục đọc sách
         </button>
+      )}
+    >
+      <div className="space-y-5">
+        {/* Khung thẻ mời tách trà & mã QR biên tập */}
+        <div className="rounded-2xl border border-[#dfd3be] dark:border-white/10 bg-[#f2eadb]/85 dark:bg-[#0e192b] p-5 flex flex-col items-center text-center gap-3">
+          <div className="w-44 h-44 rounded-xl bg-[#fffdf8] dark:bg-[#16253b] border border-[#d6c8b0] dark:border-white/15 p-3 shadow-sm flex flex-col items-center justify-center gap-2">
+            <div className="size-11 rounded-full bg-[#b94a24]/12 dark:bg-[#d9ef68]/15 flex items-center justify-center text-[#b94a24] dark:text-[#d9ef68]">
+              <Coffee className="size-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="font-serif text-sm font-semibold text-[#231b15] dark:text-[#f1f5f9]">
+                Tặng một tách trà ấm
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#736557] dark:text-[#8fa3bf]">
+                Mã QR MoMo / Ngân hàng
+              </p>
+            </div>
+          </div>
 
-        {/* Biểu tượng trái tim / tách cà phê */}
-        <div className="w-14 h-14 mx-auto rounded-full bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center border border-rose-300/50 shadow-inner">
-          <Heart className="w-7 h-7 text-rose-500 fill-rose-500 animate-pulse" />
-        </div>
-
-        <div>
-          <h3 className="font-serif text-xl font-bold text-stone-900 dark:text-stone-100">
-            Ủng hộ web phát triển
-          </h3>
-          <p className="font-sans text-xs text-stone-600 dark:text-stone-400 mt-1.5 leading-relaxed">
-            Dự án phi lợi nhuận lưu giữ không gian đọc sách hoài niệm dành cho những ai yêu mến văn học Việt Nam.
+          <p className="text-xs leading-relaxed text-[#5e5043] dark:text-[#b7c7de] max-w-xs">
+            Mọi đóng góp nhỏ đều giúp duy trì máy chủ, bổ sung thêm tác phẩm và giữ trang hoàn toàn không quảng cáo.
           </p>
         </div>
 
-        {/* Mã QR giả lập nghệ thuật */}
-        <div className="w-44 h-44 mx-auto bg-white p-3 rounded-xl shadow-md border border-stone-200 flex flex-col items-center justify-center relative group">
-          <div className="w-full h-full border-2 border-dashed border-stone-300 rounded-lg flex flex-col items-center justify-center p-2 text-stone-600">
-            <Coffee className="w-8 h-8 text-amber-600 mb-1" />
-            <span className="font-serif text-xs font-semibold">Tặng 1 tách trà</span>
-            <span className="text-[10px] text-stone-400 mt-0.5">Mã QR MoMo / Ngân Hàng</span>
+        {/* Khối thông tin chuyển khoản kèm nút sao chép rõ ràng */}
+        <div className="rounded-xl border border-[#dfd3be] dark:border-white/10 bg-[#f2eadb]/70 dark:bg-[#0e192b] p-3.5 flex items-center justify-between gap-3">
+          <div className="min-w-0 text-left">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#857566] dark:text-[#7c90ad]">
+              Chuyển khoản ngân hàng
+            </p>
+            <p className="mt-1 font-mono text-sm font-semibold text-[#231b15] dark:text-[#f1f5f9]">
+              MB BANK · 0123456789
+            </p>
+            <p className="text-[11px] text-[#736557] dark:text-[#8fa3bf]">
+              KỆ SÁCH TUỔI THƠ
+            </p>
           </div>
-        </div>
 
-        {/* Thông tin tài khoản kèm nút sao chép */}
-        <div className="bg-stone-100 dark:bg-stone-800/80 p-2.5 rounded-xl flex items-center justify-between text-xs text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-white/5">
-          <div className="text-left font-mono">
-            <div className="font-semibold text-stone-900 dark:text-stone-100">MB BANK: 0123456789</div>
-            <div className="text-[10px] text-stone-500">KỆ SÁCH TUỔI THƠ</div>
-          </div>
           <button
+            type="button"
             onClick={handleCopy}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 text-stone-800 dark:text-stone-100 font-sans text-xs transition-colors"
+            className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+              copied
+                ? 'bg-[#b94a24] border-[#b94a24] text-[#fffaf2] dark:bg-[#d9ef68] dark:border-[#d9ef68] dark:text-[#0b1526]'
+                : 'surface-pill border-[#d6c8b0] dark:border-white/10 hover:opacity-90'
+            }`}
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Đã chép' : 'Chép'}</span>
+            {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+            <span>{copied ? 'Đã chép' : 'Sao chép'}</span>
           </button>
         </div>
-
-        <button
-          onClick={onClose}
-          className="w-full py-2 rounded-xl bg-stone-800 dark:bg-stone-200 text-white dark:text-stone-900 font-semibold text-xs transition-colors hover:bg-stone-900"
-        >
-          Cảm ơn bạn rất nhiều!
-        </button>
       </div>
-    </div>
+    </SideSheet>
   );
 }
