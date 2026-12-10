@@ -21,7 +21,7 @@ public class UserRepository {
 //    public List<Map<String, Object>> getAllUsers(){
 //        String sql = """
 //                Select user_id, full_name, email, create_at, is_delete
-//                from table_user
+//                from users
 //                order by create_at desc
 //                """;
 //        return jdbcTemplate.queryForList(sql);
@@ -30,7 +30,7 @@ public class UserRepository {
     public List<User> getAllUser(){
         String sql = """
                 Select user_id, full_name, email, create_at
-                from table_user
+                from users
                 where is_delete = False
                 order by create_at desc
                 """;
@@ -41,7 +41,7 @@ public class UserRepository {
 //    public Map<String, Object> getUserByEmail(String email){
 //        String sql = """
 //                Select user_id, full_name, email, create_at, is_delete
-//                from table_user
+//                from users
 //                where email = ?
 //                """;
 //        return jdbcTemplate.queryForMap(sql, email);
@@ -50,7 +50,7 @@ public class UserRepository {
     public Optional<User> getUserByEmail(String email){
         String sql = """
                 Select user_id, full_name, email, create_at
-                from table_user
+                from users
                 where email = ? and is_delete = False
                 """;
         List<User> users = jdbcTemplate.query(sql, new UserRowMapper(), email);
@@ -61,7 +61,7 @@ public class UserRepository {
         String sql = """
                 Select exists(
                     select * 
-                    from table_user
+                    from users
                     where email = ? AND is_delete = False
                 )""";
         Boolean exists = jdbcTemplate.queryForObject(sql, Boolean.class, email);
@@ -71,7 +71,7 @@ public class UserRepository {
     // insert new user
     public int insertUser(String fullName, String email, String passwordHash){
         String sql = """
-                Insert into table_user(full_name, email, password_hash)
+                Insert into users(full_name, email, password_hash)
                 values
                 (?,?,?)
                 """;
@@ -81,7 +81,7 @@ public class UserRepository {
     //update name
     public int updateName(Long userId, String fullName){
         String sql = """
-                Update table_user
+                Update users
                 set full_name = ?
                 where user_id = ? AND is_delete = false
                 """;
@@ -91,7 +91,7 @@ public class UserRepository {
     //delete user
     public int deleteById(Long userId){
         String sql = """
-                UPDATE table_user
+                UPDATE users
                 set is_delete = True
                 where user_id = ? AND is_delete = false
                 """;

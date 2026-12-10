@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 // run test
 // .\mvnw.cmd -Dtest=AuthTest test
+// guestCanCheckAuthenticationStatus -> false(403)
+// registerWithoutCsrfIsForbidden -> true(200)
 
 @SpringBootTest
 public class AuthTest {
@@ -50,4 +52,6 @@ public class AuthTest {
                     """))
                 .andExpect(status().isForbidden());
     }
+
+
 }

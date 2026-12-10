@@ -6,6 +6,7 @@ import vn.audionovel.model.entity.User;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.ZoneOffset;
 
 public class UserRowMapper implements RowMapper<User> {
 
@@ -17,7 +18,7 @@ public class UserRowMapper implements RowMapper<User> {
                 rs.getLong("user_id"),
                 rs.getString("full_name"),
                 rs.getString("email"),
-                createdAt == null ? null : createdAt.toLocalDateTime()
+                createdAt == null ? null : createdAt.toLocalDateTime().atOffset(ZoneOffset.ofHours(7))
         );
     }
 }

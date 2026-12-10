@@ -7,9 +7,9 @@ public class JdbcPractice {
 
     public static void main(String[] args) {
 
-        String url = System.getenv("DB_URL");
-        String username = System.getenv("DB_USERNAME");
-        String password = System.getenv("DB_PASSWORD");
+        String url = System.getenv("DB_TEST_URL");
+        String username = System.getenv("DB_TEST_USERNAME");
+        String password = System.getenv("DB_TEST_PASSWORD");
 
         String sql = """
                 SELECT user_id, full_name, email, create_at

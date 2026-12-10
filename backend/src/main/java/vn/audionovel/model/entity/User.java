@@ -1,17 +1,17 @@
 package vn.audionovel.model.entity;
 
-
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public class User {
     private Long userId;
     private String fullName;
     private String email;
-    private LocalDateTime createAt;
+    private OffsetDateTime createAt;
 
     public User(){}
 
-    public User(Long userId, String fullName, String email, LocalDateTime createAt){
+    public User(Long userId, String fullName, String email, OffsetDateTime createAt){
         this.userId = userId;
         this.fullName = fullName;
         this.email = email;
@@ -42,11 +42,11 @@ public class User {
         this.email = email;
     }
 
-    public LocalDateTime getCreateAt() {
+    public OffsetDateTime getCreateAt() {
         return createAt;
     }
 
-    public void setCreateAt(LocalDateTime createAt) {
+    public void setCreateAt(OffsetDateTime createAt) {
         this.createAt = createAt;
     }
 }
