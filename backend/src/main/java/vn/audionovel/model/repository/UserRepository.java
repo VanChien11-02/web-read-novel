@@ -3,8 +3,8 @@ package vn.audionovel.model.repository;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import vn.audionovel.model.entity.Users;
-import vn.audionovel.ulti.UserRowMapper;
+import vn.audionovel.model.entity.User;
+import vn.audionovel.util.UserRowMapper;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +27,7 @@ public class UserRepository {
 //        return jdbcTemplate.queryForList(sql);
 //    }
 
-    public List<Users> getAllUser(){
+    public List<User> getAllUser(){
         String sql = """
                 Select user_id, full_name, email, create_at
                 from table_user
@@ -47,13 +47,13 @@ public class UserRepository {
 //        return jdbcTemplate.queryForMap(sql, email);
 //    }
 
-    public Optional<Users> getUserByEmail(String email){
+    public Optional<User> getUserByEmail(String email){
         String sql = """
                 Select user_id, full_name, email, create_at
                 from table_user
                 where email = ? and is_delete = False
                 """;
-        List<Users> users = jdbcTemplate.query(sql, new UserRowMapper(), email);
+        List<User> users = jdbcTemplate.query(sql, new UserRowMapper(), email);
         return DataAccessUtils.optionalResult(users);
     }
 

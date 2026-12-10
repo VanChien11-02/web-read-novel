@@ -8,7 +8,7 @@ import vn.audionovel.model.service.DatabaseService;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/db")
+@RequestMapping("/api/v1/db")
 public class DatabaseController {
     private final DatabaseService databaseService;
 

@@ -3,15 +3,15 @@ package vn.audionovel.model.entity;
 
 import java.time.LocalDateTime;
 
-public class Users {
+public class User {
     private Long userId;
     private String fullName;
     private String email;
     private LocalDateTime createAt;
 
-    public Users(){}
+    public User(){}
 
-    public Users(Long userId, String fullName, String email, LocalDateTime createAt){
+    public User(Long userId, String fullName, String email, LocalDateTime createAt){
         this.userId = userId;
         this.fullName = fullName;
         this.email = email;
