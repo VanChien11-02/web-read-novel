@@ -35,7 +35,7 @@ public class UserRepository {
         String sql = "Select " + USER_COLUMNS + """ 
                  from users
                 where deleted_at is null
-                order by create_at desc
+                order by created_at desc
                 """;
         return jdbcTemplate.query(sql, new UserRowMapper());
     }

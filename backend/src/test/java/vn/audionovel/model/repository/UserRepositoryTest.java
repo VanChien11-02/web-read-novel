@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import vn.audionovel.PostgresIntegrationTest;
 import vn.audionovel.model.entity.User;
 import vn.audionovel.model.entity.enums.Role;
 
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
-public class UserRepositoryTest {
+public class UserRepositoryTest extends PostgresIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;

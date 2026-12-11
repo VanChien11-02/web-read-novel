@@ -13,11 +13,20 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)
             throws Exception {
-        http.authorizeHttpRequests(auth -> auth.requestMatchers(
-                HttpMethod.GET, "/api/v1/db/ping"
-                ).permitAll().anyRequest().authenticated()
-        ).formLogin(AbstractHttpConfigurer::disable)
-         .httpBasic(AbstractHttpConfigurer::disable);
+        http.authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    HttpMethod.GET, "/api/v1/db/ping"
+                ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.POST, "/api/v1/auth/register"
+                ).permitAll()
+                .anyRequest().authenticated()
+        );
+
+        http.formLogin(AbstractHttpConfigurer::disable);
+
+        http.httpBasic(AbstractHttpConfigurer::disable);
 
         return http.build();
     }
