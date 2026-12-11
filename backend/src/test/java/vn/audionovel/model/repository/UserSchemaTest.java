@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import vn.audionovel.PostgresIntegrationTest;
 
 import java.time.OffsetDateTime;
 
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
-public class UserSchemaTest {
+public class UserSchemaTest extends PostgresIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 

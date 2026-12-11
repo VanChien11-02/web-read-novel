@@ -17,7 +17,7 @@ public abstract class PostgresIntegrationTest {
             throw new IllegalStateException("Integration tests must use the test database");
         }
 
-        registry.add("string.database.url", () -> url);
+        registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", () -> username);
         registry.add("spring.datasource.password", () -> password);
     }

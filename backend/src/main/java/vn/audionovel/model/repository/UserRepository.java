@@ -13,6 +13,10 @@ import java.util.Optional;
 public class UserRepository {
     private final JdbcTemplate jdbcTemplate;
 
+    private final UserRowMapper rowMapper = new UserRowMapper();
+
+    private static final String USER_COLUMNS = "user_id, full_name, email, password_hash, role, created_at, deleted_at";
+
     public UserRepository(JdbcTemplate jdbcTemplate){
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -20,62 +24,60 @@ public class UserRepository {
     // read all users
 //    public List<Map<String, Object>> getAllUsers(){
 //        String sql = """
-//                Select user_id, full_name, email, create_at, is_delete
+//                Select user_id, full_name, email, created_at, deleted_at
 //                from users
-//                order by create_at desc
+//                order by created_at desc
 //                """;
 //        return jdbcTemplate.queryForList(sql);
 //    }
 
     public List<User> getAllUser(){
-        String sql = """
-                Select user_id, full_name, email, create_at
-                from users
-                where is_delete = False
+        String sql = "Select " + USER_COLUMNS + """ 
+                 from users
+                where deleted_at is null
                 order by create_at desc
                 """;
         return jdbcTemplate.query(sql, new UserRowMapper());
     }
 
-    // read user by email
-//    public Map<String, Object> getUserByEmail(String email){
-//        String sql = """
-//                Select user_id, full_name, email, create_at, is_delete
-//                from users
-//                where email = ?
-//                """;
-//        return jdbcTemplate.queryForMap(sql, email);
-//    }
-
-    public Optional<User> getUserByEmail(String email){
-        String sql = """
-                Select user_id, full_name, email, create_at
-                from users
-                where email = ? and is_delete = False
+    public Optional<User> findByEmail(String email){
+        String sql = "SELECT " + USER_COLUMNS + """
+                 FROM users
+                WHERE email = ? AND deleted_at IS NULL
                 """;
-        List<User> users = jdbcTemplate.query(sql, new UserRowMapper(), email);
+        List<User> users = jdbcTemplate.query(sql, rowMapper, email);
+        return DataAccessUtils.optionalResult(users);
+    }
+
+    public Optional<User> findById(Long userId){
+        String sql = "SELECT " + USER_COLUMNS + """ 
+                 FROM users
+                WHERE user_id = ? AND deleted_at IS NULL
+                """;
+        List<User> users = jdbcTemplate.query(sql, rowMapper, userId);
         return DataAccessUtils.optionalResult(users);
     }
 
     public boolean emailExists(String email){
         String sql = """
                 Select exists(
-                    select * 
+                    select 1
                     from users
-                    where email = ? AND is_delete = False
+                    where email = ?
                 )""";
         Boolean exists = jdbcTemplate.queryForObject(sql, Boolean.class, email);
         return Boolean.TRUE.equals(exists);
     }
 
     // insert new user
-    public int insertUser(String fullName, String email, String passwordHash){
+    public User insertUser(String fullName, String email, String passwordHash){
         String sql = """
                 Insert into users(full_name, email, password_hash)
                 values
                 (?,?,?)
-                """;
-        return jdbcTemplate.update(sql, fullName, email, passwordHash);
+                RETURNING
+                """ + USER_COLUMNS;
+        return jdbcTemplate.queryForObject(sql, rowMapper, fullName, email, passwordHash);
     }
 
     //update name
@@ -83,7 +85,7 @@ public class UserRepository {
         String sql = """
                 Update users
                 set full_name = ?
-                where user_id = ? AND is_delete = false
+                where user_id = ? AND deleted_at is null
                 """;
         return jdbcTemplate.update(sql, fullName, userId);
     }
@@ -92,8 +94,8 @@ public class UserRepository {
     public int deleteById(Long userId){
         String sql = """
                 UPDATE users
-                set is_delete = True
-                where user_id = ? AND is_delete = false
+                set deleted_at = CURRENT_TIMESTAMP
+                where user_id = ? AND deleted_at is null
                 """;
         return jdbcTemplate.update(sql, userId);
     }
