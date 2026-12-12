@@ -4,7 +4,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,12 @@ public class AuthTest extends PostgresIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private MockMvc mockMvc;
 
@@ -251,5 +259,192 @@ public class AuthTest extends PostgresIntegrationTest {
                     """.formatted(password)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void loginWithCorrectCredentials() throws Exception{
+        User user = userRepository.insertUser(
+                "login user",
+                "login@gmail.com",
+                passwordEncoder.encode("pass12345678")
+        );
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email" : "login@gmail.com",
+                        "password" : "pass12345678"
+                    }
+                    """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.user.id")
+                        .value(user.getUserId().intValue()))
+                .andExpect(jsonPath("$.data.user.name")
+                        .value("login user"))
+                .andExpect(jsonPath("$.data.user.email")
+                        .value("login@gmail.com"))
+                .andExpect(jsonPath("$.data.user.role")
+                        .value("USER"))
+                .andExpect(jsonPath("$.data.user.passwordHash")
+                        .doesNotExist())
+                .andExpect(jsonPath("$.data.user.password")
+                        .doesNotExist());
+    }
+
+    @Test
+    void loginWithWrongPassword() throws Exception{
+        User user = userRepository.insertUser(
+                "Login User",
+                "wrongpassword@example.com",
+                passwordEncoder.encode("Password123!")
+        );
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email" : "wrongpassword@example.com",
+                        "password" : "WrongPass123"
+                    }
+                    """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error")
+                        .value("INVALID_CREDENTIALS"))
+                .andExpect(jsonPath("$.message")
+                        .value("Email hoặc mật khẩu không chính xác."));
+    }
+
+    @Test
+    void loginWithUnknownEmail() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email": "unknown-login@example.com",
+                        "password": "Password123!"
+                    }
+                    """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error")
+                        .value("INVALID_CREDENTIALS"))
+                .andExpect(jsonPath("$.message")
+                        .value("Email hoặc mật khẩu không chính xác."));
+    }
+
+    @Test
+    void loginWithoutCsrfIsForbidden() throws Exception{
+        mockMvc.perform(post("/api/v1/auth/login")
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email": "login@example.com",
+                        "password": "Password123!"
+                    }
+                    """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void loginNormalizesEmail() throws Exception{
+        User user = userRepository.insertUser(
+                "login user",
+                "login@example.com",
+                passwordEncoder.encode("password123")
+        );
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email" : " LOGIN@Example.com ",
+                        "password" : "password123"
+                    }
+                    """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.user.email")
+                        .value("login@example.com"));
+    }
+
+    @Test
+    void loginRejectsDeletedUser() throws Exception{
+        User user = userRepository.insertUser(
+                "delete user",
+                "delete@example.com",
+                passwordEncoder.encode("password123")
+        );
+
+        userRepository.deleteById(user.getUserId());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email" : "delete@example.com",
+                        "password" : "password123"
+                    }
+                    """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error")
+                        .value("INVALID_CREDENTIALS"))
+                .andExpect(jsonPath("$.message")
+                        .value("Email hoặc mật khẩu không chính xác."));
+    }
+
+    @Test
+    void loginReturnsAdminRole() throws Exception{
+        User user = userRepository.insertUser(
+                "admin user",
+                "admin@example.com",
+                passwordEncoder.encode("password123")
+        );
+
+        String sql = """
+                update users
+                set role = 'ADMIN'
+                where email = ?""";
+
+        jdbcTemplate.update(sql, user.getEmail());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email" : "admin@example.com",
+                        "password" : "password123"
+                    }
+                    """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.user.role")
+                        .value("ADMIN"));
+    }
+
+    @Test
+    void loginRejectsInvalidEmail() throws Exception{
+        mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "email" : "invalid-email",
+                        "password" : "password123"
+                    }
+                    """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error")
+                        .value("VALIDATION_ERROR"));
     }
 }

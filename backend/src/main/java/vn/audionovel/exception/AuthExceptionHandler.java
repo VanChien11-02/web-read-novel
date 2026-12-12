@@ -2,6 +2,7 @@ package vn.audionovel.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -47,6 +48,19 @@ public class AuthExceptionHandler {
                         "error", "VALIDATION_ERROR",
                         "message", "Dữ liệu không hợp lệ.",
                         "details", errors
+                ));
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<?> handleBadCredentials(BadCredentialsException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "success", false,
+                        "error", "INVALID_CREDENTIALS",
+                        "message",
+                        "Email hoặc mật khẩu không chính xác."
                 ));
     }
 }

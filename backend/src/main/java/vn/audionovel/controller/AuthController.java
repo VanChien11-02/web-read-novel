@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vn.audionovel.dto.auth.LoginRequest;
 import vn.audionovel.dto.auth.RegisterRequest;
 import vn.audionovel.dto.auth.UserResponse;
 import vn.audionovel.model.service.AuthService;
@@ -26,11 +27,25 @@ public class AuthController {
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request){
         UserResponse user = authService.register(request);
 
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
                 .body(Map.of(
                         "success", true,
                         "message", "Đăng ký tài khoản thành công!",
                         "data", Map.of("user", user))
                 );
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+        UserResponse user = authService.login(request);
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "success", true,
+                        "message", "Đăng nhập thành công!",
+                        "data", Map.of("user", user)
+                )
+        );
     }
 }
